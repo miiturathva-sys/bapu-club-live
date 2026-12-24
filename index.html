@@ -1,0 +1,1455 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bapu Club - Ultimate Gaming Hub</title>
+
+    <link rel="preload" as="image" href="https://i.ibb.co/FFZq2RN/1000047680.png" fetchpriority="high">
+
+    <!-- Firebase Compatibility SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.1/firebase-database-compat.js"></script>
+    
+    <!-- QRCode Generator Library -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+
+    <!-- Linked CSS File -->
+    <link rel="stylesheet" href="style.css">
+
+    <style>
+        #bapu-poster-splash {
+            position: fixed;
+            inset: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 999999;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background-color: #000000;
+            background-image:
+                radial-gradient(circle at 50% 35%, rgba(255, 255, 255, 0.08) 0%, rgba(0, 0, 0, 0.92) 65%, #000000 100%),
+                repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 14px),
+                repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 0px, rgba(255, 255, 255, 0.03) 1px, transparent 1px, transparent 14px);
+            overflow: hidden;
+            box-sizing: border-box;
+            padding: 12px;
+        }
+        #bapu-poster-splash img {
+            max-width: 100%;
+            max-height: 100%;
+            width: auto;
+            height: auto;
+            object-fit: contain;
+            display: block;
+            opacity: 1 !important;
+            transition: none !important;
+            animation: none !important;
+        }
+    </style>
+</head>
+<body style="background:#000000; color:#ffffff;">
+
+    <!-- 3-SECOND FULLSCREEN POSTER OVER BLACK + WHITE PATTERN -->
+    <div id="bapu-poster-splash">
+        <img id="bapu-poster-img" src="https://i.ibb.co/FFZq2RN/1000047680.png" alt="Bapu Club Poster" fetchpriority="high" decoding="sync" loading="eager">
+    </div>
+
+    <!-- Instant 3-Second Timer Immediately After Splash HTML -->
+    <script>
+        (function () {
+            var splash = document.getElementById("bapu-poster-splash");
+            setTimeout(function () {
+                if (splash) {
+                    splash.style.display = "none";
+                }
+            }, 3000);
+        })();
+    </script>
+
+    <div class="app-screen" style="background:#000000;">
+        <div class="top-navbar" id="top-nav-bar" style="display:none;">
+            <div style="display:flex; align-items:center; gap:4px; flex-shrink:0;">
+                <span class="nav-back-arrow" onclick="showSplashPage()">❮</span>
+                <div class="top-balance-box">
+                    <span id="top-bal-text">₹ 0.00</span>
+                    <div class="top-add-btn" onclick="openDepositPage()">+</div>
+                </div>
+            </div>
+            <div class="brand-header" title="BAPU CLUB">
+                <svg class="brand-logo-img" viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg" aria-label="BAPU CLUB">
+                    <defs>
+                        <linearGradient id="bapuGoldGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                            <stop offset="0%" stop-color="#fff07a"/>
+                            <stop offset="50%" stop-color="#ffb703"/>
+                            <stop offset="100%" stop-color="#e85d04"/>
+                        </linearGradient>
+                    </defs>
+                    <path d="M88 30 C66 24, 46 14, 24 6 C34 18, 48 25, 68 30 C50 28, 36 22, 22 16 C32 25, 48 31, 68 34 C54 34, 42 30, 30 26 C40 33, 55 37, 74 38 Z" fill="url(#bapuGoldGrad)"/>
+                    <path d="M152 30 C174 24, 194 14, 216 6 C206 18, 192 25, 172 30 C190 28, 204 22, 218 16 C208 25, 192 31, 172 34 C186 34, 198 30, 210 26 C200 33, 185 37, 166 38 Z" fill="url(#bapuGoldGrad)"/>
+                    <path d="M95 34 L90 15 L106 25 L120 8 L134 25 L150 15 L145 34 Z" fill="url(#bapuGoldGrad)" stroke="#4a1c00" stroke-width="1.2"/>
+                    <rect x="95" y="35" width="50" height="5" rx="2" fill="url(#bapuGoldGrad)"/>
+                    <polygon points="120,41 122,45 126,46 122,48 120,52 118,48 114,46 118,45" fill="#fff07a"/>
+                    <text x="120" y="70" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="1.2" fill="url(#bapuGoldGrad)" stroke="#3b1500" stroke-width="0.8">BAPU CLUB</text>
+                </svg>
+            </div>
+            <div style="display:flex; align-items:center; gap:5px; flex-shrink:0;">
+                <div class="download-top-btn" onclick="openDownloadPage()" title="Download App">📥</div>
+                <div class="admin-direct-btn" id="admin-secret-btn" onclick="openAdminPanel()">👑 ADMIN</div>
+            </div>
+        </div>
+
+        <div class="view-container">
+            <!-- 1. SPLASH SCREEN (HIDDEN BY DEFAULT) -->
+            <div id="splash-page" style="display: none;" onclick="goToAuthPage('register')">
+                <div class="home-card">
+                    <div class="home-crown">👑</div>
+                    <div class="home-bapu">BAPU</div>
+                    <div class="home-club">CLUB</div>
+                    <div style="font-size: 12px; color: #a1b8ff; margin-top: 15px;">(Click to Register / Login)</div>
+                </div>
+            </div>
+
+            <!-- 2. AUTH PAGE (SHOWN FIRST) -->
+            <div id="auth-page" style="display: block;">
+                <div class="auth-nav-header">
+                    <span class="nav-back-arrow" onclick="showSplashPage()">❮</span>
+                    <div class="brand-header" title="BAPU CLUB">
+                        <svg class="brand-logo-img" viewBox="0 0 240 76" xmlns="http://www.w3.org/2000/svg" aria-label="BAPU CLUB">
+                            <defs>
+                                <linearGradient id="bapuGoldGradAuth" x1="0%" y1="0%" x2="0%" y2="100%">
+                                    <stop offset="0%" stop-color="#fff07a"/>
+                                    <stop offset="50%" stop-color="#ffb703"/>
+                                    <stop offset="100%" stop-color="#e85d04"/>
+                                </linearGradient>
+                            </defs>
+                            <path d="M88 30 C66 24, 46 14, 24 6 C34 18, 48 25, 68 30 C50 28, 36 22, 22 16 C32 25, 48 31, 68 34 C54 34, 42 30, 30 26 C40 33, 55 37, 74 38 Z" fill="url(#bapuGoldGradAuth)"/>
+                            <path d="M152 30 C174 24, 194 14, 216 6 C206 18, 192 25, 172 30 C190 28, 204 22, 218 16 C208 25, 192 31, 172 34 C186 34, 198 30, 210 26 C200 33, 185 37, 166 38 Z" fill="url(#bapuGoldGradAuth)"/>
+                            <path d="M95 34 L90 15 L106 25 L120 8 L134 25 L150 15 L145 34 Z" fill="url(#bapuGoldGradAuth)" stroke="#4a1c00" stroke-width="1.2"/>
+                            <rect x="95" y="35" width="50" height="5" rx="2" fill="url(#bapuGoldGradAuth)"/>
+                            <polygon points="120,41 122,45 126,46 122,48 120,52 118,48 114,46 118,45" fill="#fff07a"/>
+                            <text x="120" y="70" text-anchor="middle" font-family="Segoe UI, Roboto, Arial, sans-serif" font-weight="900" font-size="24" letter-spacing="1.2" fill="url(#bapuGoldGradAuth)" stroke="#3b1500" stroke-width="0.8">BAPU CLUB</text>
+                        </svg>
+                    </div>
+                    <div style="width:20px;"></div>
+                </div>
+
+                <div class="auth-banner-header">
+                    <div style="font-size:20px; font-weight:800;" id="auth-banner-title">Register</div>
+                    <div style="font-size:11px; color:#a1b8ff;" id="auth-banner-sub">Please register by phone number</div>
+                </div>
+
+                <div class="auth-body-container">
+                    <div class="auth-tab-bar">
+                        <div class="auth-tab-item active" id="tab-phone" onclick="switchAuthTab('phone')">📱 Phone</div>
+                        <div class="auth-tab-item" id="tab-email" onclick="switchAuthTab('email')">✉️ Email</div>
+                    </div>
+
+                    <div id="form-register-view">
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">📱 Phone Number</div>
+                        <div class="input-combo-box">
+                            <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px; font-size:12px;">+91</div>
+                            <div class="custom-input-field">
+                                <input type="tel" id="reg-phone" placeholder="Enter phone number" maxlength="10">
+                            </div>
+                        </div>
+
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">🔒 Set Password</div>
+                        <div class="custom-input-field" style="margin-bottom:12px;">
+                            <input type="password" id="reg-pass" placeholder="Set password">
+                            <span class="eye-toggle-btn" onclick="togglePassVisibility('reg-pass')">👁️</span>
+                        </div>
+
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">🔒 Confirm Password</div>
+                        <div class="custom-input-field" style="margin-bottom:12px;">
+                            <input type="password" id="reg-confirm-pass" placeholder="Confirm password">
+                            <span class="eye-toggle-btn" onclick="togglePassVisibility('reg-confirm-pass')">👁️</span>
+                        </div>
+
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">🎟️ Invite Code</div>
+                        <div class="custom-input-field" style="margin-bottom:16px;">
+                            <input type="text" id="reg-invite" placeholder="Enter invite code (Optional)" style="color:#ffd700; font-weight:bold;">
+                        </div>
+
+                        <button class="btn-gradient-blue" onclick="handleRegister()">Register</button>
+                        <div style="text-align:center; margin-top:12px; font-size:12px; color:#8c7abf; cursor:pointer;" onclick="switchToLogin()">I have an account <span style="color:#8faaff">Login</span></div>
+                    </div>
+
+                    <div id="form-login-view" style="display: none;">
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">📱 Phone Number</div>
+                        <div class="input-combo-box">
+                            <div style="background:#141414; border:1px solid #2b2b2b; border-radius:10px; padding:10px; font-size:12px;">+91</div>
+                            <div class="custom-input-field">
+                                <input type="tel" id="login-phone" placeholder="Enter phone number" maxlength="10">
+                            </div>
+                        </div>
+
+                        <div style="font-size:11px; color:#c0b3e6; margin-bottom:4px;">🔒 Password</div>
+                        <div class="custom-input-field" style="margin-bottom:16px;">
+                            <input type="password" id="login-pass" placeholder="Password">
+                            <span class="eye-toggle-btn" onclick="togglePassVisibility('login-pass')">👁️</span>
+                        </div>
+
+                        <button class="btn-gradient-blue" onclick="handleLogin()">Log in</button>
+                        <div style="text-align:center; margin-top:12px; font-size:12px; color:#8c7abf; cursor:pointer;" onclick="switchToRegister()">No account? <span style="color:#8faaff">Register</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WELCOME POPUP -->
+            <div class="welcome-modal-overlay" id="welcome-popmodal">
+                <div class="welcome-card">
+                    <div style="font-size:40px;">🎁</div>
+                    <div style="font-size:18px; font-weight:900; color:#ffd700; margin:8px 0;">WELCOME TO BAPU CLUB</div>
+                    <div style="font-size:12px; color:#c9b5ff; margin-bottom:15px;">India's #1 Instant Deposit & Fast Withdrawal Color Trading Platform!</div>
+                    <button class="btn-gradient-blue" onclick="closeWelcomePopup()">ENTER GAME</button>
+                </div>
+            </div>
+
+            <!-- DASHBOARD -->
+            <div id="dashboard-page">
+                <div class="promo-banner" onclick="switchNavTab('activity')" style="cursor:pointer;">
+                    <div>
+                        <div style="font-size:14px; font-weight:900; color:#ffd700;">LUCKY ROULETTE</div>
+                        <div style="font-size:16px; font-weight:900; color:#fff;">IPHONE 17 DUO</div>
+                        <div style="font-size:10px; color:#ffe066; margin-top:4px;">Spin Now & Win Big</div>
+                    </div>
+                    <div style="font-size:40px;">📱🎡</div>
+                </div>
+
+                <div class="notice-ticker-box" onclick="window.open('https://t.me/+yNoqV4-94ck2ZTg1', '_blank')" style="cursor:pointer;">
+                    <span>📢</span>
+                    <div class="notice-ticker-text">
+                        <span>🚀 Telegram प्रिडिक्शन चैनल जॉइन करें और पाएँ डेली रिवॉर्ड्स! | Daily Attendance Bonus चालू है!</span>
+                    </div>
+                </div>
+
+                <div class="daily-bonus-card">
+                    <div>
+                        <div style="font-size:13px; font-weight:900; color:#ffd700;">🎁 Daily Attendance Bonus</div>
+                        <div style="font-size:10px; color:#a291d9; margin-top:2px;">Sign in daily & win up to ₹7,000!</div>
+                    </div>
+                    <button style="background:linear-gradient(135deg, #ffaa00, #ff4500); border:none; padding:6px 12px; border-radius:12px; color:#fff; font-weight:bold; font-size:11px; cursor:pointer;" onclick="openAttendanceModal()">Claim Now</button>
+                </div>
+
+                <div class="section-title-label">🔥 POPULAR GAMES</div>
+                <div class="game-grid-container-relative">
+                    <div class="game-grid-3only">
+                        <div class="game-card-styled poster-wingo" onclick="openWingoGame()">
+                            <img class="game-poster-img fix-wingo-side" src="https://i.ibb.co/Mx3PNgN7/wingo.png" alt="Wingo">
+                        </div>
+
+                        <div class="game-card-styled poster-aviator-dark" onclick="openAviatorGame()">
+                            <img class="game-poster-img fix-aviator-side" src="https://i.ibb.co/BHgtD83N/aviator.png" alt="Aviator">
+                        </div>
+
+                        <div class="game-card-styled poster-aviator-red" onclick="openDragonTigerGame()">
+                            <img class="game-poster-img" src="https://i.ibb.co/7JwQgMFv/dragon-tiger.png" alt="Dragon vs Tiger">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title-label">🎮 MORE TRENDING GAMES</div>
+                <div class="game-grid-container-relative">
+                    <div class="game-grid-3only">
+                        <div class="game-card-styled poster-cricket" onclick="openWingoGame()">
+                            <img class="game-poster-img" src="https://i.ibb.co/84zQNXtp/cricket.png" alt="Cricket">
+                        </div>
+
+                        <div class="game-card-styled poster-pubg" onclick="openWingoGame()">
+                            <img class="game-poster-img" src="https://i.ibb.co/TMYD3Wpp/pubg.png" alt="PUBG 1Min">
+                        </div>
+
+                        <div class="game-card-styled poster-kraken" onclick="openWingoGame()">
+                            <img class="game-poster-img" src="https://i.ibb.co/CKCv4nTk/kraken.png" alt="Kraken">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="section-title-label">🏆 LIVE WINNERS FEED</div>
+                <div class="live-winners-box">
+                    <div class="winner-row-item">
+                        <span>👤 Member BAPU***892</span>
+                        <span style="color:#00b894; font-weight:bold;">Won ₹1,200.00</span>
+                    </div>
+                    <div class="winner-row-item">
+                        <span>👤 Member BAPU***412</span>
+                        <span style="color:#00b894; font-weight:bold;">Won ₹450.00</span>
+                    </div>
+                    <div class="winner-row-item" style="border:none;">
+                        <span>👤 Member BAPU***730</span>
+                        <span style="color:#00b894; font-weight:bold;">Won ₹3,800.00</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== ACTIVITY PAGE ==================== -->
+            <div id="activity-page-view" style="display:none;">
+                <div class="act-hero-bonus-card">
+                    <div class="act-bonus-cols">
+                        <div class="act-bonus-col">
+                            <div class="act-bonus-lbl">Today's bonus</div>
+                            <div class="act-bonus-val" id="act-today-bonus">₹0.00</div>
+                        </div>
+                        <div class="act-bonus-divider"></div>
+                        <div class="act-bonus-col">
+                            <div class="act-bonus-lbl">Total bonus</div>
+                            <div class="act-bonus-val" id="act-total-bonus">₹0.00</div>
+                        </div>
+                    </div>
+                    <button class="act-bonus-detail-btn" onclick="openBonusDetailsModal()">Bonus details</button>
+                </div>
+
+                <div class="act-icon-grid">
+                    <div class="act-icon-item" onclick="openActivityAwardModal()">
+                        <div class="act-icon-box ic-orange">🏅</div>
+                        <span>Activity Award</span>
+                    </div>
+                    <div class="act-icon-item" onclick="openPartnerRewardsModal()">
+                        <div class="act-icon-box ic-blue">👥</div>
+                        <span>Invitation bonus</span>
+                    </div>
+                    <div class="act-icon-item" onclick="openBettingRebateModal()">
+                        <div class="act-icon-box ic-gold">💰</div>
+                        <span>Betting rebate</span>
+                    </div>
+                    <div class="act-icon-item" onclick="openSuperJackpotModal()">
+                        <div class="act-icon-box ic-green">🏆</div>
+                        <span>Super Jackpot</span>
+                    </div>
+                    <div class="act-icon-item" onclick="openFirstDepositModal()">
+                        <div class="act-icon-box ic-purple">🎁</div>
+                        <span>First gift</span>
+                    </div>
+                </div>
+
+                <div class="act-two-cards-row">
+                    <div class="act-feature-card" onclick="openGiftModal()">
+                        <div class="act-fc-banner fc-red">🧧✨</div>
+                        <div class="act-fc-body">
+                            <div class="act-fc-title">Gifts</div>
+                            <div class="act-fc-desc">Enter the redemption code to receive gift rewards</div>
+                        </div>
+                    </div>
+                    <div class="act-feature-card" onclick="openAttendanceModal()">
+                        <div class="act-fc-banner fc-gold">📅🪙</div>
+                        <div class="act-fc-body">
+                            <div class="act-fc-title">Attendance bonus</div>
+                            <div class="act-fc-desc">The more consecutive days you sign in, the higher the reward</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- BAPU CLUB PROMO BANNERS LIST -->
+                <div class="act-banners-list">
+                    <div class="bapu-promo-card bg-p-gold" onclick="openDepositPage()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">DEPOSIT BONUS</div>
+                                <div class="bpc-highlight">GET 3% - 8% EXTRA</div>
+                            </div>
+                            <div class="bpc-emoji">🔔🪙</div>
+                        </div>
+                        <div class="bpc-footer">DEPOSIT NOW AND GET 3% - 8% BONUS</div>
+                    </div>
+
+                    <div class="bapu-promo-card bg-p-blue" onclick="openFirstDepositModal()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">FIRST DEPOSIT BONUS</div>
+                                <div class="bpc-highlight">UP TO ₹488</div>
+                            </div>
+                            <div class="bpc-emoji">🏦💵</div>
+                        </div>
+                        <div class="bpc-footer">First Deposit Reward</div>
+                    </div>
+
+                    <div class="bapu-promo-card bg-p-purple" onclick="openActivityAwardModal()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">WEEKLY BETTING REBATE</div>
+                                <div class="bpc-highlight">UP TO ₹1,500</div>
+                            </div>
+                            <div class="bpc-emoji">🎰💎</div>
+                        </div>
+                        <div class="bpc-footer">Weekly Activity Award Tasks</div>
+                    </div>
+
+                    <div class="bapu-promo-card bg-p-orange" onclick="openAttendanceModal()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">CHECK IN DAILY</div>
+                                <div class="bpc-highlight">7 DAYS • ₹7,000</div>
+                            </div>
+                            <div class="bpc-emoji">📆🪙</div>
+                        </div>
+                        <div class="bpc-footer">Continuous Sign-In Bonus</div>
+                    </div>
+
+                    <div class="bapu-promo-card bg-p-emerald" onclick="openWingoGame()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">WINGO WINSTREAK</div>
+                                <div class="bpc-highlight">UP TO 100% BONUS</div>
+                            </div>
+                            <div class="bpc-emoji">🎱🔥</div>
+                        </div>
+                        <div class="bpc-footer">WINGO 1 MINUTE WINSTREAK BONUS</div>
+                    </div>
+
+                    <div class="bapu-promo-card bg-p-crimson" onclick="openPartnerRewardsModal()">
+                        <div class="bpc-top">
+                            <div>
+                                <div class="bpc-brand">👑 BAPU CLUB</div>
+                                <div class="bpc-big">AGENT REFERRAL</div>
+                                <div class="bpc-highlight">EARN UP TO ₹3,00,000</div>
+                            </div>
+                            <div class="bpc-emoji">👑🤝</div>
+                        </div>
+                        <div class="bpc-footer">Partner Reward • Invite Friends To Join</div>
+                    </div>
+                </div>
+                <div style="text-align:center; font-size:11px; color:#777; padding:8px 0 18px;">— No more —</div>
+            </div>
+
+            <!-- ==================== PROMOTION / AGENCY PAGE ==================== -->
+            <div id="promotion-page-view" style="display:none;">
+                <div class="agency-top-banner">
+                    <div class="agency-header-row">
+                        <span style="width:24px;"></span>
+                        <span style="font-size:17px; font-weight:900; color:#fff;">Agency</span>
+                        <span style="cursor:pointer; font-size:16px;" onclick="openSubordinateDataModal()">📊</span>
+                    </div>
+                    <div class="agency-comm-amount" id="promo-yesterday-comm">0.00</div>
+                    <div class="agency-comm-pill">Yesterday's total commission</div>
+                    <div class="agency-comm-sub">Upgrade the level to increase commission income</div>
+                </div>
+
+                <div class="agency-sub-card">
+                    <div class="agency-sub-col">
+                        <div class="agency-sub-head">👤 Direct subordinates</div>
+                        <div class="agency-stat-num" id="direct-reg-count">0</div>
+                        <div class="agency-stat-lbl">number of register</div>
+                        <div class="agency-stat-num green-t" id="direct-dep-count">0</div>
+                        <div class="agency-stat-lbl">Deposit number</div>
+                        <div class="agency-stat-num gold-t" id="direct-dep-amt">0</div>
+                        <div class="agency-stat-lbl">Deposit amount</div>
+                        <div class="agency-stat-num" id="direct-first-dep">0</div>
+                        <div class="agency-stat-lbl">First deposit count</div>
+                    </div>
+                    <div class="agency-sub-col border-l">
+                        <div class="agency-sub-head">👥 Team subordinates</div>
+                        <div class="agency-stat-num" id="team-reg-count">0</div>
+                        <div class="agency-stat-lbl">number of register</div>
+                        <div class="agency-stat-num green-t" id="team-dep-count">0</div>
+                        <div class="agency-stat-lbl">Deposit number</div>
+                        <div class="agency-stat-num gold-t" id="team-dep-amt">0</div>
+                        <div class="agency-stat-lbl">Deposit amount</div>
+                        <div class="agency-stat-num" id="team-first-dep">0</div>
+                        <div class="agency-stat-lbl">First deposit count</div>
+                    </div>
+                </div>
+
+                <button class="agency-qr-cta-btn" onclick="openInvitePosterModal()">📲 INVITATION LINK / QR CODE</button>
+
+                <div class="agency-menu-list">
+                    <div class="agency-menu-row" onclick="openPartnerRewardsModal()">
+                        <div class="agency-menu-left"><span>🤝</span> Partner rewards</div>
+                        <span>❯</span>
+                    </div>
+                    <div class="agency-menu-row" onclick="copyMyInviteCode()">
+                        <div class="agency-menu-left"><span>🎟️</span> Copy invitation code</div>
+                        <div style="display:flex; align-items:center; gap:6px; color:#ffd700; font-weight:800;">
+                            <span id="promo-my-invite-code">LOADING...</span>
+                            <span>📋</span>
+                        </div>
+                    </div>
+                    <div class="agency-menu-row" onclick="openSubordinateDataModal()">
+                        <div class="agency-menu-left"><span>📅</span> Subordinate data</div>
+                        <span>❯</span>
+                    </div>
+                    <div class="agency-menu-row" onclick="openCommissionDetailModal()">
+                        <div class="agency-menu-left"><span>💵</span> Commission detail</div>
+                        <span>❯</span>
+                    </div>
+                    <div class="agency-menu-row" onclick="openAgencyRulesModal()">
+                        <div class="agency-menu-left"><span>📖</span> Invitation rules</div>
+                        <span>❯</span>
+                    </div>
+                    <div class="agency-menu-row" onclick="openAgentSupportModal()">
+                        <div class="agency-menu-left"><span>🎧</span> Agent line customer service</div>
+                        <span>❯</span>
+                    </div>
+                    <div class="agency-menu-row" onclick="openRebateRatioModal()">
+                        <div class="agency-menu-left"><span>💰</span> Rebate ratio</div>
+                        <span>❯</span>
+                    </div>
+                </div>
+
+                <div class="agency-promo-data-box">
+                    <div class="agency-pd-title">📈 promotion data</div>
+                    <div class="agency-pd-grid">
+                        <div class="agency-pd-item">
+                            <div class="agency-pd-val" id="pd-this-week">0.00</div>
+                            <div class="agency-pd-lbl">This Week</div>
+                        </div>
+                        <div class="agency-pd-item">
+                            <div class="agency-pd-val gold-t" id="pd-total-comm">0.00</div>
+                            <div class="agency-pd-lbl">Total commission</div>
+                        </div>
+                        <div class="agency-pd-item">
+                            <div class="agency-pd-val" id="pd-direct-total">0</div>
+                            <div class="agency-pd-lbl">Direct subordinate</div>
+                        </div>
+                        <div class="agency-pd-item">
+                            <div class="agency-pd-val" id="pd-team-total">0</div>
+                            <div class="agency-pd-lbl">Total subordinates in team</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ==================== WALLET PAGE ==================== -->
+            <div id="wallet-page-view" style="display:none;">
+                <div class="wallet-hero-card">
+                    <div style="font-size:16px; font-weight:900; margin-bottom:10px;">Wallet</div>
+                    <div style="font-size:28px;">👛</div>
+                    <div class="wallet-hero-bal" id="wallet-page-bal">₹0.00</div>
+                    <div style="font-size:11px; color:#e0d6ff;">Total balance</div>
+                    <div class="wallet-hero-stats">
+                        <div>
+                            <div style="font-size:16px; font-weight:900;" id="wallet-total-with">0</div>
+                            <div style="font-size:10px; color:#e0d6ff;">Total withdrawal</div>
+                        </div>
+                        <div>
+                            <div style="font-size:16px; font-weight:900;" id="wallet-total-dep">0</div>
+                            <div style="font-size:10px; color:#e0d6ff;">Total deposit amount</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wallet-ring-card">
+                    <div class="wallet-rings-row">
+                        <div class="wallet-ring-item">
+                            <div class="w-ring w-ring-full">100%</div>
+                            <div class="w-ring-val" id="wallet-main-bal">₹0.00</div>
+                            <div class="w-ring-lbl">Main wallet</div>
+                        </div>
+                        <div class="wallet-ring-item">
+                            <div class="w-ring w-ring-empty">0%</div>
+                            <div class="w-ring-val">₹0.00</div>
+                            <div class="w-ring-lbl">3rd party wallet</div>
+                        </div>
+                    </div>
+
+                    <button class="wallet-transfer-btn" onclick="handleMainWalletTransfer()">Main wallet transfer</button>
+
+                    <div class="wallet-quick-actions">
+                        <div class="wqa-item" onclick="openDepositPage()">
+                            <div class="wqa-ic ic-gold">💳</div>
+                            <span>Deposit</span>
+                        </div>
+                        <div class="wqa-item" onclick="openWithdrawPage()">
+                            <div class="wqa-ic ic-blue">🏦</div>
+                            <span>Withdraw</span>
+                        </div>
+                        <div class="wqa-item" onclick="openDepositPage()">
+                            <div class="wqa-ic ic-red">📥</div>
+                            <span>Deposit history</span>
+                        </div>
+                        <div class="wqa-item" onclick="openWithdrawPage()">
+                            <div class="wqa-ic ic-green">📤</div>
+                            <span>Withdrawal history</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="wallet-games-grid">
+                    <div class="wg-box active" onclick="openWingoGame()">
+                        <div class="wg-amt" id="wg-bal-wingo">0.00</div>
+                        <div class="wg-name">Bapu WinGo</div>
+                    </div>
+                    <div class="wg-box" onclick="openAviatorGame()">
+                        <div class="wg-amt">0.00</div>
+                        <div class="wg-name">Aviator</div>
+                    </div>
+                    <div class="wg-box" onclick="openDragonTigerGame()">
+                        <div class="wg-amt">0.00</div>
+                        <div class="wg-name">Dragon Tiger</div>
+                    </div>
+                    <div class="wg-box" onclick="openWingoGame()">
+                        <div class="wg-amt">0.00</div>
+                        <div class="wg-name">Lottery</div>
+                    </div>
+                    <div class="wg-box" onclick="openWingoGame()">
+                        <div class="wg-amt">0.00</div>
+                        <div class="wg-name">Slots</div>
+                    </div>
+                    <div class="wg-box" onclick="openWingoGame()">
+                        <div class="wg-amt">0.00</div>
+                        <div class="wg-name">Sports</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- WINGO COLOR GAME SCREEN -->
+            <div id="color-game-page">
+                <div class="wingo-header-bar">
+                    <span class="nav-back-arrow" onclick="switchNavTab('home')">❮</span>
+                    <div class="brand-header">
+                        <span class="b-crown">👑</span>
+                        WINGO GAME
+                    </div>
+                    <div style="width:20px;"></div>
+                </div>
+
+                <div class="wingo-bal-card">
+                    <div class="wingo-bal-text" id="wingo-bal-display">₹ 0.00</div>
+                    <div style="font-size:11px; color:#b8b8b8; margin-top:2px;">👛 Wallet balance</div>
+                    <div class="wingo-btn-row">
+                        <button class="wingo-act-btn btn-red" onclick="openWithdrawPage()">Withdraw</button>
+                        <button class="wingo-act-btn btn-green" onclick="openDepositPage()">Deposit</button>
+                    </div>
+                </div>
+
+                <div class="time-tabs-grid">
+                    <div class="time-tab active" id="tab-30s" onclick="switchTimeMode(30)"><span class="clock-badge">⏱️</span>WinGo<br>30sec</div>
+                    <div class="time-tab" id="tab-1m" onclick="switchTimeMode(60)"><span class="clock-badge">⏱️</span>WinGo<br>1 Min</div>
+                    <div class="time-tab" id="tab-3m" onclick="switchTimeMode(180)"><span class="clock-badge">⏱️</span>WinGo<br>3 Min</div>
+                    <div class="time-tab" id="tab-5m" onclick="switchTimeMode(300)"><span class="clock-badge">⏱️</span>WinGo<br>5 Min</div>
+                </div>
+
+                <!-- SPLIT TICKET TIMER & RECENT BALLS BANNER -->
+                <div class="timer-banner">
+                    <div class="timer-left-box">
+                        <button class="how-to-play-pill" onclick="alert('0, 5: Violet + Red/Green | 1,3,7,9: Green | 2,4,6,8: Red | Big: 5-9 | Small: 0-4')">📖 How to play</button>
+                        <div class="timer-mode-label" id="mode-title-text">WinGo 30sec</div>
+                        <div class="recent-balls-strip" id="recent-balls-strip"></div>
+                    </div>
+                    <div class="timer-right-box">
+                        <div class="timer-rem-label">Time remaining</div>
+                        <div class="timer-digits-wrap" id="timer-clock-text">
+                            <span class="digit-tile">0</span><span class="digit-tile">0</span><span class="digit-colon">:</span><span class="digit-tile">3</span><span class="digit-tile">0</span>
+                        </div>
+                        <div class="timer-period-sub" id="current-period-id">Loading...</div>
+                    </div>
+                </div>
+
+                <div id="betting-controls-area">
+                    <div class="color-btns-row">
+                        <button class="c-btn bg-green" onclick="openBetSheet('Green')">Green</button>
+                        <button class="c-btn bg-violet" onclick="openBetSheet('Violet')">Violet</button>
+                        <button class="c-btn bg-red" onclick="openBetSheet('Red')">Red</button>
+                    </div>
+
+                    <div class="numbers-grid">
+                        <div class="num-ball ball-0" onclick="openBetSheet('0')"><span>0</span></div>
+                        <div class="num-ball ball-1" onclick="openBetSheet('1')"><span>1</span></div>
+                        <div class="num-ball ball-2" onclick="openBetSheet('2')"><span>2</span></div>
+                        <div class="num-ball ball-3" onclick="openBetSheet('3')"><span>3</span></div>
+                        <div class="num-ball ball-4" onclick="openBetSheet('4')"><span>4</span></div>
+                        <div class="num-ball ball-5" onclick="openBetSheet('5')"><span>5</span></div>
+                        <div class="num-ball ball-6" onclick="openBetSheet('6')"><span>6</span></div>
+                        <div class="num-ball ball-7" onclick="openBetSheet('7')"><span>7</span></div>
+                        <div class="num-ball ball-8" onclick="openBetSheet('8')"><span>8</span></div>
+                        <div class="num-ball ball-9" onclick="openBetSheet('9')"><span>9</span></div>
+                    </div>
+
+                    <div class="mult-chips-row">
+                        <div class="mult-chip active" onclick="setMult(1, this)">Random</div>
+                        <div class="mult-chip" onclick="setMult(1, this)">X1</div>
+                        <div class="mult-chip" onclick="setMult(5, this)">X5</div>
+                        <div class="mult-chip" onclick="setMult(10, this)">X10</div>
+                        <div class="mult-chip" onclick="setMult(20, this)">X20</div>
+                        <div class="mult-chip" onclick="setMult(50, this)">X50</div>
+                        <div class="mult-chip" onclick="setMult(100, this)">X100</div>
+                    </div>
+
+                    <div class="big-small-row">
+                        <button class="bs-btn btn-big" onclick="openBetSheet('Big')">Big</button>
+                        <button class="bs-btn btn-small" onclick="openBetSheet('Small')">Small</button>
+                    </div>
+                </div>
+
+                <div class="his-tab-bar">
+                    <div class="his-tab active" id="htab-game" onclick="switchHisTab('game')">Game history</div>
+                    <div class="his-tab" id="htab-chart" onclick="switchHisTab('chart')">Chart</div>
+                    <div class="his-tab" id="htab-my" onclick="switchHisTab('my')">My history</div>
+                </div>
+
+                <div id="view-game-his">
+                    <table class="table-view">
+                        <thead>
+                            <tr><th>Period</th><th>Number</th><th>Big Small</th><th>Color</th></tr>
+                        </thead>
+                        <tbody id="game-his-tbody"></tbody>
+                    </table>
+                    <div class="pagination-bar">
+                        <div class="page-btn" onclick="changePage('game', -1)">❮</div>
+                        <span id="game-page-disp">1/50</span>
+                        <div class="page-btn" onclick="changePage('game', 1)">❯</div>
+                    </div>
+                </div>
+
+                <div id="view-chart-his" style="display:none;">
+                    <div class="chart-wrapper-box">
+                        <div class="chart-top-header">
+                            <span>Period</span>
+                            <span>Number</span>
+                        </div>
+
+                        <div class="chart-stat-section">
+                            <div class="stat-row">
+                                <span class="stat-label" style="color:#ffd700;">Statistic</span>
+                                <span style="flex:1; text-align:left; font-size:11px; color:#b5b5b5;">(last 100 Periods)</span>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Winning Numbers</span>
+                                <div class="stat-values">
+                                    <span class="stat-win-ball">0</span>
+                                    <span class="stat-win-ball">1</span>
+                                    <span class="stat-win-ball">2</span>
+                                    <span class="stat-win-ball">3</span>
+                                    <span class="stat-win-ball">4</span>
+                                    <span class="stat-win-ball">5</span>
+                                    <span class="stat-win-ball">6</span>
+                                    <span class="stat-win-ball">7</span>
+                                    <span class="stat-win-ball">8</span>
+                                    <span class="stat-win-ball">9</span>
+                                </div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Missing</span>
+                                <div class="stat-values" id="stat-missing-vals"></div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Avg missing</span>
+                                <div class="stat-values" id="stat-avg-vals"></div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Frequency</span>
+                                <div class="stat-values" id="stat-freq-vals"></div>
+                            </div>
+                            <div class="stat-row">
+                                <span class="stat-label">Max consecutive</span>
+                                <div class="stat-values" id="stat-max-vals"></div>
+                            </div>
+                        </div>
+
+                        <div class="chart-rows-container" id="chart-rows-container">
+                            <svg class="chart-svg-overlay" id="chart-trend-svg"></svg>
+                            <div id="chart-rows-list"></div>
+                        </div>
+                    </div>
+
+                    <div class="pagination-bar">
+                        <div class="page-btn" onclick="changePage('chart', -1)">❮</div>
+                        <span id="chart-page-disp">1/50</span>
+                        <div class="page-btn" onclick="changePage('chart', 1)">❯</div>
+                    </div>
+                </div>
+
+                <div id="view-my-his" style="display:none;">
+                    <div class="my-his-wrapper">
+                        <div class="my-his-top-bar">
+                            <span class="my-his-detail-pill">Detail ❯</span>
+                        </div>
+                        <div id="my-his-cards-list"></div>
+                    </div>
+                    <div class="pagination-bar">
+                        <div class="page-btn" onclick="changePage('my', -1)">❮</div>
+                        <span id="my-page-disp">1/1</span>
+                        <div class="page-btn" onclick="changePage('my', 1)">❯</div>
+                    </div>
+                </div>
+
+                <!-- FLOATING DRAGON ASSISTANT ICON -->
+                <div class="dragon-float-btn" id="dragon-assistant-float" onclick="openDragonAssistant()" title="Dragon Assistant">
+                    <span class="dragon-float-emoji">🐉</span>
+                </div>
+
+                <!-- FLOATING ROBOT SELF-SERVICE ICON -->
+                <div class="robot-float-btn" id="robot-support-float" onclick="openSelfServiceCenter()" title="Self Service Support">
+                    <span class="robot-float-emoji">🤖</span>
+                </div>
+            </div>
+
+            <!-- SELF SERVICE CENTER (SUPPORT WEBSITE VIEW) -->
+            <div id="self-service-view">
+                <div class="support-browser-bar">
+                    <span style="cursor:pointer;" onclick="closeSelfServiceCenter()">✕</span>
+                    <div class="support-url-pill">🔒 bapuclub.support</div>
+                    <span style="font-size:11px; color:#a5b4fc; cursor:pointer;" onclick="openSupportAction('ProgressQuery')">Query</span>
+                </div>
+
+                <div class="support-top-header">
+                    <span style="cursor:pointer;" onclick="closeSelfServiceCenter()">🏠</span>
+                    <span>Self Service Center</span>
+                    <span style="font-size:12px; color:#6b7280;">🇮🇳 HI/EN</span>
+                </div>
+
+                <div class="support-hero-banner">
+                    <div>
+                        <div style="font-size:14px; font-weight:900;">Welcome to the Self Service</div>
+                        <div style="font-size:11px; opacity:0.9; margin-top:2px;">Customer Support Center</div>
+                        <div style="display:inline-block; margin-top:6px; background:rgba(0,0,0,0.3); padding:3px 10px; border-radius:12px; font-size:11px; font-weight:800; color:#ffd700;">👑 BAPU CLUB</div>
+                    </div>
+                    <div style="text-align:center;">
+                        <div style="font-size:32px;">🎧</div>
+                        <div style="font-size:10px; font-weight:800;">24 HOURS</div>
+                    </div>
+                </div>
+
+                <div class="support-sec-heading">Self Service</div>
+
+                <div class="support-menu-card">
+                    <div class="support-menu-row" onclick="openSupportAction('FAQ')">
+                        <div class="support-row-left"><span class="support-icon-circle grey-ic">💬</span><span>FAQ</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Deposit Not Receive')">
+                        <div class="support-row-left"><span class="support-icon-circle">👛</span><span>Deposit Not Receive</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Withdrawal problem')">
+                        <div class="support-row-left"><span class="support-icon-circle">💳</span><span>Withdrawal problem</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('IFSC Modification')">
+                        <div class="support-row-left"><span class="support-icon-circle">🏦</span><span>IFSC Modification</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Delete Withdraw Bank Account and Rebind')">
+                        <div class="support-row-left"><span class="support-icon-circle">🏧</span><span>Delete Withdraw Bank Account and Rebind</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Delete UPI and Rebind')">
+                        <div class="support-row-left"><span class="support-icon-circle">📲</span><span>Delete UPI and Rebind</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Change ID Login Password')">
+                        <div class="support-row-left"><span class="support-icon-circle">🔒</span><span>Change ID Login Password</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Change bank name')">
+                        <div class="support-row-left"><span class="support-icon-circle">🏛️</span><span>Change bank name</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Delete Old USDT Address and Rebind')">
+                        <div class="support-row-left"><span class="support-icon-circle">₮</span><span>Delete Old USDT Address and Rebind</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Wingo 1Minute Winstreak Bonus')">
+                        <div class="support-row-left"><span class="support-icon-circle">🎁</span><span>Wingo 1Minute Winstreak Bonus</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Game Problems')">
+                        <div class="support-row-left"><span class="support-icon-circle">🎮</span><span>Game Problems</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                    <div class="support-menu-row" onclick="openSupportAction('Online service')">
+                        <div class="support-row-left"><span class="support-icon-circle dark-ic">👩‍💼</span><span>Online service</span></div>
+                        <span style="color:#9ca3af;">❯</span>
+                    </div>
+                </div>
+
+                <div class="support-kind-tips">
+                    <div style="font-size:13px; font-weight:800; color:#374151; margin-bottom:4px;">Kind tips</div>
+                    <div>1. Please select the relevant query and submit it for review. After successful submission, the customer service specialist will handle it for you immediately.</div>
+                    <div style="margin-top:4px;">2. After submitting for review, you can use [Progress Query] to view the review results of the work order you submitted.</div>
+                </div>
+
+                <button class="support-progress-btn" onclick="openSupportAction('ProgressQuery')">Progress Query</button>
+            </div>
+
+            <!-- SELF SERVICE ACTION / FORM MODAL -->
+            <div class="support-modal-overlay" id="support-action-modal">
+                <div class="support-modal-box">
+                    <div class="support-modal-head">
+                        <span id="support-modal-title">Self Service</span>
+                        <span style="cursor:pointer; color:#6b7280; font-size:18px;" onclick="closeSupportModal()">✕</span>
+                    </div>
+                    <div id="support-modal-body"></div>
+                </div>
+            </div>
+
+            <!-- DRAGON ASSISTANT SCREEN -->
+            <div id="dragon-assistant-view">
+                <div class="dragon-top-bar">
+                    <span class="nav-back-arrow" onclick="closeDragonAssistant()">❮</span>
+                    <div class="dragon-top-title">Dragon assistant</div>
+                    <div style="width:20px;"></div>
+                </div>
+
+                <div class="dragon-tab-bar">
+                    <div class="dragon-tab active" id="dtab-pedestal" onclick="switchDragonTab('pedestal')">Latest pedestal</div>
+                    <div class="dragon-tab" id="dtab-mybet" onclick="switchDragonTab('mybet')">My bet</div>
+                </div>
+
+                <div id="dragon-pedestal-content" class="dragon-cards-list"></div>
+
+                <div id="dragon-mybet-content" style="display:none;">
+                    <table class="table-view">
+                        <thead>
+                            <tr><th>Period</th><th>Select</th><th>Amount</th><th>Result</th></tr>
+                        </thead>
+                        <tbody id="dragon-mybet-tbody"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- DEPOSIT PAGE -->
+            <div id="deposit-page-view">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="nav-back-arrow" onclick="switchNavTab('home')">❮</span>
+                        <div style="font-size:18px; font-weight:900; color:#fff;">Deposit</div>
+                    </div>
+                    <span style="font-size:12px; color:#82cbff; cursor:pointer;" onclick="switchHisTabInAccount('deposit')">Deposit history</span>
+                </div>
+
+                <div style="background:linear-gradient(135deg, #a249f5, #3d68f5); padding:15px; border-radius:18px;">
+                    <div style="font-size:11px; color:#e0d6ff;">Balance</div>
+                    <div style="font-size:26px; font-weight:900; color:#fff;" id="dep-card-bal">0.03 <span style="font-size:16px; cursor:pointer;" onclick="updateAllBalanceDisplays()">🔄</span></div>
+                    <div style="text-align:right; font-size:11px; color:#ffe680;">**** ****</div>
+                </div>
+
+                <div class="dep-channel-grid">
+                    <div class="dep-channel-card active">Innate UPI-QR</div>
+                    <div class="dep-channel-card">Expert UPI-QR</div>
+                    <div class="dep-channel-card">PAYTM</div>
+                    <div class="dep-channel-card">USDT</div>
+                </div>
+
+                <div style="font-size:12px; font-weight:bold; color:#82cbff; margin-top:6px;">Select channel</div>
+                <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:6px;">
+                    <div class="dep-chip-btn active">UPI-QR<br><span style="font-size:9px;">100 - 50K</span></div>
+                    <div class="dep-chip-btn">UPI-QR2<br><span style="font-size:9px;">100 - 10K</span></div>
+                </div>
+
+                <div class="dep-card-box" style="margin-top:6px;">
+                    <div style="font-size:12px; font-weight:bold;">Deposit amount</div>
+                    <div class="dep-preset-grid">
+                        <div class="dep-chip-btn active" onclick="selectDepositAmount(100, this)">₹ 100</div>
+                        <div class="dep-chip-btn" onclick="selectDepositAmount(300, this)">₹ 300</div>
+                        <div class="dep-chip-btn" onclick="selectDepositAmount(500, this)">₹ 500</div>
+                        <div class="dep-chip-btn" onclick="selectDepositAmount(1000, this)">₹ 1K</div>
+                        <div class="dep-chip-btn" onclick="selectDepositAmount(5000, this)">₹ 5K</div>
+                        <div class="dep-chip-btn" onclick="selectDepositAmount(10000, this)">₹ 10K</div>
+                    </div>
+
+                    <div class="dep-input-custom">
+                        <span style="color:#ffd700; font-weight:900;">₹</span>
+                        <input type="number" id="dep-custom-amount" value="100">
+                    </div>
+                </div>
+
+                <button class="btn-gradient-blue" onclick="openArUpiPayGateway()">Deposit Now</button>
+
+                <!-- DYNAMIC DEPOSIT HISTORY SECTION -->
+                <div style="font-size:13px; font-weight:900; color:#ffd700; margin-top:10px;">📜 Deposit History</div>
+                <div class="table-view" style="margin-top:4px;">
+                    <table>
+                        <thead>
+                            <tr><th>UTR / Amt</th><th>Time</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="user-deposit-history-tbody">
+                            <tr><td colspan="3" style="color:#a291d9; font-size:11px;">No deposit history yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ArUpiPay GATEWAY OVERLAY -->
+            <div id="ar-upipay-modal">
+                <div class="ar-head-bar">
+                    <span class="nav-back-arrow" onclick="closeArUpiPayGateway()">❮</span>
+                    <span style="font-size:16px; font-weight:900; color:#fff;">ArUpiPay</span>
+                    <span style="background:#ff477e; font-size:10px; padding:3px 8px; border-radius:10px;">Customer Service</span>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px;">
+                    <div style="font-size:24px; font-weight:900; color:#ffd700;" id="ar-pay-amt-disp">₹100.00 📋</div>
+                    <div style="font-size:14px; font-weight:bold; color:#ff4757;" id="ar-pay-timer">20:00</div>
+                </div>
+
+                <div class="ar-qr-box" style="padding:12px;">
+                    <div style="font-size:12px; color:#c9b5ff; margin-bottom:8px;">Use Mobile Scan code to pay:</div>
+                    <div style="display:flex; justify-content:center; margin:6px 0 10px 0;">
+                        <div style="width:200px; height:200px; background:#ffffff; border-radius:12px; overflow:hidden; display:flex; align-items:center; justify-content:center;">
+                            <img id="custom-famx-scanner" src="https://i.ibb.co/wNTzX04c/1796872882384.png" alt="Payment QR Scanner" style="width:100%; height:100%; object-fit:cover; display:block;">
+                        </div>
+                    </div>
+                    <div id="ar-qrcode-render" style="display:none;"></div>
+
+                    <button type="button" onclick="openUpiAppPayment()" style="width:100%; background:linear-gradient(135deg, #00b894, #00897b); color:#ffffff; border:none; padding:10px; border-radius:10px; font-size:13px; font-weight:bold; cursor:pointer; margin-bottom:8px;">
+                        ⚡ Pay via UPI App (PhonePe / GPay / Paytm / FamX)
+                    </button>
+
+                    <div style="font-size:11px; color:#ffd700; font-weight:bold; margin-top:4px;">Pay via FamX UPI ID:</div>
+                    <div style="background:#000000; padding:8px; border-radius:8px; font-size:12px; font-weight:bold; margin-top:4px; display:flex; justify-content:space-between; align-items:center;">
+                        <span id="ar-display-upi">8780684237@fam</span>
+                        <span style="color:#82cbff; cursor:pointer; font-size:11px;" onclick="copyCustomFamUpi()">📋 Copy</span>
+                    </div>
+                </div>
+
+                <div style="background:#111111; border:1px solid #2b2b2b; border-radius:18px; padding:15px; margin-top:10px;">
+                    <div style="font-size:12px; font-weight:bold; color:#ffd700; margin-bottom:6px;">Input UTR/ Paste UTR</div>
+                    <div style="font-size:10px; color:#ff4757; margin-bottom:8px;">If you do not back fill UTR/ paste UTR, 100% will fail.</div>
+                    
+                    <div class="dep-input-custom" style="background:#000000;">
+                        <input type="text" id="ar-utr-input" placeholder="Input 12 digits here" maxlength="12">
+                        <button style="background:#5c82ff; color:#fff; border:none; padding:6px 12px; border-radius:8px; font-size:11px; cursor:pointer;" onclick="pasteUtrClip()">Paste</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:10px; margin-top:15px;">
+                    <button class="btn-act-cancel" style="border-radius:12px;" onclick="closeArUpiPayGateway()">Cancel</button>
+                    <button class="btn-gradient-blue" style="flex:2;" onclick="submitArUpiPayDeposit()">Submit UTR</button>
+                </div>
+            </div>
+
+            <!-- USER WITHDRAW PAGE -->
+            <div id="withdraw-page-view">
+                <div style="display:flex; align-items:center; justify-content:space-between;">
+                    <div style="display:flex; align-items:center; gap:8px;">
+                        <span class="nav-back-arrow" onclick="switchNavTab('home')">❮</span>
+                        <div style="font-size:18px; font-weight:900; color:#fff;">Withdraw</div>
+                    </div>
+                    <span style="font-size:12px; color:#82cbff; cursor:pointer;">Withdrawal history</span>
+                </div>
+                
+                <div style="background:linear-gradient(135deg, #a249f5, #3d68f5); padding:15px; border-radius:18px; margin-top:6px;">
+                    <div style="font-size:11px; color:#e0d6ff;">Available balance</div>
+                    <div style="font-size:26px; font-weight:900; color:#fff;" id="with-card-bal">0.03 🔄</div>
+                    <div style="text-align:right; font-size:11px; color:#ffe680;">**** ****</div>
+                </div>
+
+                <div style="background:#111111; border:1px solid #2b2b2b; border-radius:16px; padding:14px; margin-top:6px;">
+                    <div style="font-size:12px; color:#a291d9; margin-bottom:6px; font-weight:bold;">Select Payment Method:</div>
+                    <div class="pay-method-grid">
+                        <div class="pay-card active" onclick="selectPayMethod('Google Pay', this)">📱 Google Pay</div>
+                        <div class="pay-card" onclick="selectPayMethod('PhonePe', this)">💜 PhonePe</div>
+                        <div class="pay-card" onclick="selectPayMethod('Paytm', this)">💙 Paytm</div>
+                    </div>
+
+                    <div style="font-size:12px; color:#a291d9; margin-top:12px; margin-bottom:4px; font-weight:bold;">Enter UPI ID / VPA:</div>
+                    <div class="dep-input-custom">
+                        <input type="text" id="user-withdraw-upi" placeholder="example@upi or mobile@paytm">
+                    </div>
+
+                    <div style="font-size:12px; color:#a291d9; margin-top:10px; margin-bottom:4px; font-weight:bold;">Withdrawal Amount (₹):</div>
+                    <div class="dep-input-custom">
+                        <span style="color:#ffd700; font-weight:900;">₹</span>
+                        <input type="number" id="user-withdraw-amt" placeholder="Min ₹110.00">
+                    </div>
+                </div>
+
+                <button class="btn-gradient-blue" style="background:linear-gradient(135deg, #ff4d6d, #d90429); margin-top:6px;" onclick="submitUserWithdrawal()">Withdraw</button>
+
+                <!-- DYNAMIC WITHDRAWAL HISTORY SECTION -->
+                <div style="font-size:13px; font-weight:900; color:#ffd700; margin-top:10px;">📜 Withdrawal History</div>
+                <div class="table-view" style="margin-top:4px;">
+                    <table>
+                        <thead>
+                            <tr><th>UPI / Amt</th><th>Time</th><th>Status</th></tr>
+                        </thead>
+                        <tbody id="user-withdraw-history-tbody">
+                            <tr><td colspan="3" style="color:#a291d9; font-size:11px;">No withdrawal history yet.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- ==================== UPGRADED ACCOUNT PAGE ==================== -->
+            <div id="account-page-view">
+                <div class="acc-profile-top-card">
+                    <div class="acc-user-info-row">
+                        <div class="acc-avatar">👤</div>
+                        <div>
+                            <div style="display:flex; align-items:center; gap:6px;">
+                                <span style="font-size:16px; font-weight:900; color:#fff;" id="acc-user-name">MEMBERNNGT6V0W</span>
+                                <span class="vip-pill-badge" id="acc-vip-badge">👑 VIP1</span>
+                            </div>
+                            <div class="acc-uid-tag" style="margin-top:4px;">
+                                <span>UID | <b id="acc-uid-val">1791908</b></span>
+                                <span style="cursor:pointer;" onclick="copyUIDText()">📋</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div style="font-size:10px; color:#e0d6ff; margin-top:6px;">Last login: <span id="acc-last-login">2026-08-15 00:00:00</span></div>
+                </div>
+
+                <div class="acc-bal-card">
+                    <div style="font-size:11px; color:#a291d9;">Total balance</div>
+                    <div style="font-size:26px; font-weight:900; color:#fff; display:flex; align-items:center; gap:8px;">
+                        <span id="acc-total-bal">₹0.00</span>
+                        <span style="font-size:18px; cursor:pointer;" onclick="updateAllBalanceDisplays()">🔄</span>
+                    </div>
+
+                    <div class="acc-actions-grid">
+                        <div class="acc-act-item" onclick="switchNavTab('wallet')">💳<br>ARWallet</div>
+                        <div class="acc-act-item" onclick="openDepositPage()">👛<br>Deposit</div>
+                        <div class="acc-act-item" onclick="openWithdrawPage()">🏦<br>Withdraw</div>
+                        <div class="acc-act-item" onclick="openVipInfoModal()">👑<br>VIP</div>
+                    </div>
+                </div>
+
+                <div class="acc-2x2-grid">
+                    <div class="acc-2x2-card" onclick="openWingoGame()">
+                        <span class="acc-2x2-ic">📜</span>
+                        <div>
+                            <div class="acc-2x2-t">Game History</div>
+                            <div class="acc-2x2-s">My game history</div>
+                        </div>
+                    </div>
+                    <div class="acc-2x2-card" onclick="openTransactionHistoryModal()">
+                        <span class="acc-2x2-ic">📑</span>
+                        <div>
+                            <div class="acc-2x2-t">Transaction</div>
+                            <div class="acc-2x2-s">My transaction history</div>
+                        </div>
+                    </div>
+                    <div class="acc-2x2-card" onclick="openDepositPage()">
+                        <span class="acc-2x2-ic">📥</span>
+                        <div>
+                            <div class="acc-2x2-t">Deposit</div>
+                            <div class="acc-2x2-s">My deposit history</div>
+                        </div>
+                    </div>
+                    <div class="acc-2x2-card" onclick="openWithdrawPage()">
+                        <span class="acc-2x2-ic">📤</span>
+                        <div>
+                            <div class="acc-2x2-t">Withdraw</div>
+                            <div class="acc-2x2-s">My withdraw history</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="acc-menu-list">
+                    <div class="acc-menu-item" onclick="openNotificationModal()">
+                        <span>🔔 Notification</span>
+                        <span>❯</span>
+                    </div>
+                    <div class="acc-menu-item" onclick="openGiftModal()">
+                        <span>🎁 Gifts</span>
+                        <span>❯</span>
+                    </div>
+                    <div class="acc-menu-item" onclick="openGameStatsModal()">
+                        <span>📊 Game statistics</span>
+                        <span>❯</span>
+                    </div>
+                    <div class="acc-menu-item" onclick="toggleAppLanguage()">
+                        <span>🌐 Language</span>
+                        <span id="acc-lang-label" style="color:#ffd700; font-size:12px;">English ❯</span>
+                    </div>
+                </div>
+
+                <div class="acc-service-center-box">
+                    <div style="font-size:13px; font-weight:800; color:#fff; margin-bottom:10px;">Service center</div>
+                    <div class="acc-sc-grid">
+                        <div class="acc-sc-item" onclick="openSupportAction('Change ID Login Password')">⚙️<span>Settings</span></div>
+                        <div class="acc-sc-item" onclick="openSupportAction('Game Problems')">📝<span>Feedback</span></div>
+                        <div class="acc-sc-item" onclick="openNotificationModal()">📢<span>Announcement</span></div>
+                        <div class="acc-sc-item" onclick="openSelfServiceCenter()">🤖<span>Customer Service</span></div>
+                        <div class="acc-sc-item" onclick="openAgencyRulesModal()">📖<span>Beginner's Guide</span></div>
+                        <div class="acc-sc-item" onclick="openAboutUsModal()">👑<span>About us</span></div>
+                    </div>
+                </div>
+
+                <button style="width:100%; background:transparent; border:1px solid #ffd700; color:#ffd700; padding:12px; border-radius:25px; font-weight:bold; cursor:pointer; margin-top:8px;" onclick="handleLogout()">🔌 Log out</button>
+            </div>
+
+            <!-- DOWNLOAD PAGE -->
+            <div id="download-page-view">
+                <div class="dl-header-bar">
+                    <span class="nav-back-arrow" onclick="switchNavTab('home')">❮</span>
+                    <div style="font-size:16px; font-weight:900;">Download page</div>
+                    <div style="width:20px;"></div>
+                </div>
+
+                <div class="dl-banner-box">
+                    <div class="dl-banner-title">Download popular app games</div>
+                    <div class="dl-banner-sub">Install Bapu Club Official Application</div>
+                </div>
+
+                <div class="dl-btn-container">
+                    <button class="dl-action-btn btn-quick-inst" onclick="triggerPWAInstall()">⚡ Quick installation</button>
+                    <button class="dl-action-btn btn-comp-inst" onclick="triggerPWAInstall()">📥 Complete Installation</button>
+                </div>
+            </div>
+
+            <!-- SECRET ADMIN PANEL -->
+            <div id="admin-panel-view">
+                <div class="admin-head-title">
+                    <span class="nav-back-arrow" onclick="closeAdminPanel()">❮</span>
+                    <span>👑 BAPU CLUB ADMIN PANEL</span>
+                    <span style="width:18px;"></span>
+                </div>
+
+                <!-- AUTO-SYSTEM TOGGLE SWITCH SECTION -->
+                <div class="admin-card-section" style="border-color:#2ec4b6; background:linear-gradient(135deg, #103831, #0a1f1b);">
+                    <div class="admin-sec-title" style="color:#2ec4b6;">🤖 Auto-Winning Smart System</div>
+                    <div class="toggle-switch-container">
+                        <div>
+                            <div style="font-size:12px; font-weight:bold; color:#fff;">Auto Least Amount Winner</div>
+                            <div style="font-size:10px; color:#a291d9;">जिस साइड कम पैसे होंगे, वही जीतेगा</div>
+                        </div>
+                        <label class="switch">
+                            <input type="checkbox" id="auto-system-toggle" onchange="toggleAutoSystemStatus(this)">
+                            <span class="slider"></span>
+                        </label>
+                    </div>
+                    <div style="font-size:10px; color:#ffd700;" id="auto-status-text">Status: OFF (Random / Forced Mode Active)</div>
+                </div>
+
+                <!-- NEW: ADMIN GIFT CODE GENERATOR -->
+                <div class="admin-card-section" style="border-color:#ff9f43;">
+                    <div class="admin-sec-title" style="color:#ff9f43;">🎁 Create Gift Redemption Code</div>
+                    <div style="display:flex; gap:6px; margin-bottom:8px;">
+                        <input type="text" id="admin-gift-code-inp" placeholder="Code (e.g. BAPU50)" style="flex:1; background:#000; border:1px solid #333; color:#ffd700; padding:8px; border-radius:8px; font-size:12px;">
+                        <input type="number" id="admin-gift-amt-inp" placeholder="₹ Amount" style="width:90px; background:#000; border:1px solid #333; color:#fff; padding:8px; border-radius:8px; font-size:12px;">
+                    </div>
+                    <button class="btn-gradient-blue" style="padding:8px; font-size:12px;" onclick="adminCreateGiftCode()">+ Create Active Gift Code</button>
+                    <div id="admin-gift-codes-list" style="margin-top:8px; font-size:11px; color:#a291d9;"></div>
+                </div>
+
+                <div class="admin-card-section" style="border-color:#ffd700; background:linear-gradient(135deg, #1c1c1c, #080808);">
+                    <div class="admin-sec-title" style="color:#ffd700;">💰 Total House Profit (Losses Collected)</div>
+                    <div style="font-size:28px; font-weight:900; color:#00b894;" id="admin-profit-total">₹ 0.00</div>
+                    
+                    <div style="font-size:11px; color:#ffd700; margin-bottom:4px; font-weight:bold; margin-top:8px;">Enter Admin UPI ID to Withdraw Profit:</div>
+                    <div class="dep-input-custom" style="margin-bottom:8px; background:#000000;">
+                        <input type="text" id="admin-withdraw-upi" value="rm7960504@oksbi" style="color:#fff;">
+                    </div>
+                    <button class="btn-gradient-blue" style="padding:8px; font-size:12px;" onclick="handleAdminProfitWithdraw()">Withdraw Profit to UPI</button>
+                </div>
+
+                <div class="admin-card-section" style="border-color:#5c82ff; background:#111111;">
+                    <div class="admin-sec-title" style="color:#ffd700;">⏱️ Select WinGo Game Mode To Manage:</div>
+                    <div class="time-tabs-grid">
+                        <div class="time-tab active" id="atab-30s" onclick="switchAdminTimeMode(30)">WinGo 30s</div>
+                        <div class="time-tab" id="atab-1m" onclick="switchAdminTimeMode(60)">WinGo 1M</div>
+                        <div class="time-tab" id="atab-3m" onclick="switchAdminTimeMode(180)">WinGo 3M</div>
+                        <div class="time-tab" id="atab-5m" onclick="switchAdminTimeMode(300)">WinGo 5M</div>
+                    </div>
+                </div>
+
+                <div class="admin-card-section" style="border-color:#5c82ff; background:#0d0d0d;">
+                    <div class="admin-sec-title" style="color:#82cbff;">🔮 Predicted Next Result (<span id="admin-mode-label" style="color:#ffd700;">WinGo 30sec</span>)</div>
+                    <div style="display:flex; justify-content:space-around; align-items:center; background:#181818; padding:10px; border-radius:10px; margin-bottom:4px;">
+                        <div style="text-align:center;">
+                            <div style="font-size:10px; color:#a291d9;">Number</div>
+                            <div style="font-size:18px; font-weight:900; color:#ffd700;" id="pred-num-val">7</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:10px; color:#a291d9;">Color</div>
+                            <div style="font-size:16px; font-weight:900; color:#00b894;" id="pred-color-val">Green</div>
+                        </div>
+                        <div style="text-align:center;">
+                            <div style="font-size:10px; color:#a291d9;">Big/Small</div>
+                            <div style="font-size:16px; font-weight:900; color:#ff9f43;" id="pred-bs-val">Big</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="admin-card-section">
+                    <div class="admin-sec-title">📊 Live Active Round Bets Tracker</div>
+                    <div style="font-size:11px; color:#a291d9; margin-bottom:8px;">Active Mode: <b id="admin-mode-name" style="color:#82cbff;">WinGo 30sec</b> | Period: <b id="admin-period-disp" style="color:#ffd700;">Loading...</b></div>
+                    <div id="admin-bets-summary" style="background:#111111; padding:10px; border-radius:10px; font-size:11px; color:#fff; line-height:1.6;">
+                        Loading Active Round Bets...
+                    </div>
+                </div>
+
+                <!-- FORCE RESULT CONTROL SECTION -->
+                <div class="admin-card-section">
+                    <div class="admin-sec-title">⚡ Override / Force Next WinGo Result</div>
+                    <div style="display:grid; grid-template-columns: repeat(3, 1fr); gap:6px; margin-bottom:8px;">
+                        <button class="admin-act-btn" style="background:#00b894; color:#fff; padding:8px;" onclick="setAdminNextResult('Green')">Force GREEN</button>
+                        <button class="admin-act-btn" style="background:#a29bfe; color:#fff; padding:8px;" onclick="setAdminNextResult('Violet')">Force VIOLET</button>
+                        <button class="admin-act-btn" style="background:#ff7675; color:#fff; padding:8px;" onclick="setAdminNextResult('Red')">Force RED</button>
+                    </div>
+                    <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:6px; margin-bottom:10px;">
+                        <button class="admin-act-btn" style="background:#ff9f43; color:#fff; padding:8px;" onclick="setAdminNextResult('Big')">Force BIG</button>
+                        <button class="admin-act-btn" style="background:#0abde3; color:#fff; padding:8px;" onclick="setAdminNextResult('Small')">Force SMALL</button>
+                    </div>
+
+                    <div style="font-size:11px; color:#c9b5ff; margin-bottom:6px; font-weight:bold;">Force Specific Number (0-9):</div>
+                    <div style="display:grid; grid-template-columns: repeat(5, 1fr); gap:6px;">
+                        <button class="admin-num-btn" onclick="setAdminNextResult('0')">0</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('1')">1</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('2')">2</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('3')">3</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('4')">4</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('5')">5</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('6')">6</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('7')">7</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('8')">8</button>
+                        <button class="admin-num-btn" onclick="setAdminNextResult('9')">9</button>
+                    </div>
+                </div>
+
+                <div class="admin-card-section">
+                    <div class="admin-sec-title">📥 Pending Deposits</div>
+                    <div id="admin-utr-list"><div style="font-size:11px; color:#a291d9;">No Pending Deposits.</div></div>
+                </div>
+
+                <div class="admin-card-section" style="border-color:#ff4d6d;">
+                    <div class="admin-sec-title" style="color:#ff6b81;">📤 Pending Withdrawals (User Payouts)</div>
+                    <div id="admin-withdrawals-list"><div style="font-size:11px; color:#a291d9;">No Pending Withdrawals.</div></div>
+                </div>
+
+                <!-- CUSTOMER SUPPORT QUERIES SECTION -->
+                <div class="admin-card-section" style="border-color:#a855f7;">
+                    <div class="admin-sec-title" style="color:#d8b4fe;">🤖 User Support Queries (Self Service)</div>
+                    <div id="admin-support-list"><div style="font-size:11px; color:#a291d9;">No Pending Support Queries.</div></div>
+                </div>
+
+                <div class="admin-card-section">
+                    <div class="admin-sec-title">👥 Live Users & Balance Management</div>
+                    <div id="admin-users-list"><div style="font-size:11px; color:#a291d9;">Loading Live Users...</div></div>
+                </div>
+
+                <button class="btn-red" style="padding:10px; border-radius:12px; font-weight:bold; border:none; color:#fff; cursor:pointer;" onclick="closeAdminPanel()">Exit Admin Panel</button>
+            </div>
+        </div>
+
+        <!-- ==================== UNIVERSAL BAPU FEATURE MODAL (FOR ACTIVITY, AGENCY & ACCOUNT) ==================== -->
+        <div class="bapu-modal-overlay" id="bapu-feature-modal" style="display:none;">
+            <div class="bapu-modal-sheet">
+                <div class="bapu-modal-header">
+                    <span class="nav-back-arrow" onclick="closeBapuFeatureModal()">❮</span>
+                    <span id="bapu-modal-title" style="font-size:16px; font-weight:900; color:#ffd700;">Bapu Club</span>
+                    <span style="cursor:pointer; font-size:18px; color:#aaa;" onclick="closeBapuFeatureModal()">✕</span>
+                </div>
+                <div class="bapu-modal-body" id="bapu-modal-body"></div>
+            </div>
+        </div>
+
+        <div class="bottom-nav-bar" id="app-bottom-nav" style="display:none;">
+            <div class="nav-item active" id="nav-home" onclick="switchNavTab('home')">
+                <span class="nav-icon-wrap">🏠</span>
+                <span class="nav-label">Home</span>
+            </div>
+            <div class="nav-item" id="nav-activity" onclick="switchNavTab('activity')">
+                <span class="nav-icon-wrap">🎁</span>
+                <span class="nav-label">Activity</span>
+            </div>
+            <div class="nav-item nav-center-elevated" id="nav-promotion" onclick="switchNavTab('promotion')">
+                <div class="nav-center-orb">💎</div>
+                <span class="nav-label nav-center-label">Promotion</span>
+            </div>
+            <div class="nav-item" id="nav-wallet" onclick="switchNavTab('wallet')">
+                <span class="nav-icon-wrap">👛</span>
+                <span class="nav-label">Wallet</span>
+            </div>
+            <div class="nav-item" id="nav-account" onclick="switchNavTab('account')">
+                <span class="nav-icon-wrap">👤</span>
+                <span class="nav-label">Account</span>
+            </div>
+        </div>
+
+        <!-- BET SHEET -->
+        <div class="bet-sheet-overlay" id="bet-modal-sheet">
+            <div class="bet-sheet-card-original">
+                <div class="bet-sheet-top-banner" id="sheet-top-banner">
+                    <div class="bet-sheet-mode-title" id="sheet-mode-title">WinGo 30sec</div>
+                    <div class="bet-sheet-target-badge" id="sheet-target-badge">Select Green</div>
+                </div>
+
+                <div class="bet-sheet-body-content">
+                    <div class="bet-row-flex">
+                        <span class="bet-row-label">Balance</span>
+                        <div class="chip-group-row">
+                            <div class="chip-item-btn active" onclick="setBaseBal(1, this)">1</div>
+                            <div class="chip-item-btn" onclick="setBaseBal(10, this)">10</div>
+                            <div class="chip-item-btn" onclick="setBaseBal(100, this)">100</div>
+                            <div class="chip-item-btn" onclick="setBaseBal(1000, this)">1000</div>
+                        </div>
+                    </div>
+
+                    <div class="bet-row-flex">
+                        <span class="bet-row-label">Quantity</span>
+                        <div class="qty-box-controls">
+                            <button class="qty-btn-orig" onclick="changeQty(-1)">-</button>
+                            <span class="qty-num-disp" id="sheet-qty-val">1</span>
+                            <button class="qty-btn-orig" onclick="changeQty(1)">+</button>
+                        </div>
+                    </div>
+
+                    <div class="mult-chips-row">
+                        <div class="mult-chip active" onclick="setMult(1, this)">Random</div>
+                        <div class="mult-chip" onclick="setMult(1, this)">X1</div>
+                        <div class="mult-chip" onclick="setMult(5, this)">X5</div>
+                        <div class="mult-chip" onclick="setMult(10, this)">X10</div>
+                        <div class="mult-chip" onclick="setMult(20, this)">X20</div>
+                        <div class="mult-chip" onclick="setMult(50, this)">X50</div>
+                        <div class="mult-chip" onclick="setMult(100, this)">X100</div>
+                    </div>
+
+                    <div class="agree-terms-row">
+                        <input type="checkbox" checked class="agree-checkbox" id="terms-chk">
+                        <label for="terms-chk">I agree <span style="color:#ff6b6b;">《Pre-sale rules》</span></label>
+                    </div>
+                </div>
+
+                <div class="bet-action-bottom-bar">
+                    <button class="btn-act-cancel" onclick="closeBetSheet()">Cancel</button>
+                    <button class="btn-act-confirm" id="sheet-confirm-btn" onclick="confirmBetSubmit()">Total amount ₹1.00</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="win-modal-overlay" id="result-pop-modal">
+            <div id="result-modal-card-container"></div>
+        </div>
+    </div>
+
+    <!-- AVIATOR FULLSCREEN OVERLAY -->
+    <div id="aviator-game-overlay" style="display:none; position:fixed; inset:0; width:100%; height:100%; z-index:99998; background:#0b0b0e;">
+        <iframe id="aviator-game-iframe" src="" allow="autoplay; fullscreen" style="width:100%; height:100%; border:none; display:block;"></iframe>
+    </div>
+
+    <!-- DRAGON VS TIGER FULLSCREEN OVERLAY -->
+    <div id="dt-game-overlay" style="display:none; position:fixed; inset:0; width:100%; height:100%; z-index:99998; background:#0b0b0e;">
+        <iframe id="dt-game-iframe" src="" allow="autoplay; fullscreen" style="width:100%; height:100%; border:none; display:block;"></iframe>
+    </div>
+
+    <!-- Linked JavaScript File -->
+    <script src="game.js"></script>
+
+    <!-- Custom FamX UPI Copy & Direct UPI Intent Helper -->
+    <script>
+        function copyCustomFamUpi() {
+            const upiText = "8780684237@fam";
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(upiText).then(() => {
+                    alert("UPI ID Copied: " + upiText);
+                });
+            } else {
+                const tempInput = document.createElement("input");
+                tempInput.value = upiText;
+                document.body.appendChild(tempInput);
+                tempInput.select();
+                document.execCommand("copy");
+                document.body.removeChild(tempInput);
+                alert("UPI ID Copied: " + upiText);
+            }
+        }
+
+        function openUpiAppPayment() {
+            const amtInput = document.getElementById("dep-custom-amount");
+            const amt = amtInput && parseFloat(amtInput.value) > 0 ? parseFloat(amtInput.value) : 100;
+            const upiId = "8780684237@fam";
+            const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent("Bapu Club")}&am=${encodeURIComponent(amt)}&cu=INR`;
+            window.location.href = upiUrl;
+        }
+    </script>
+</body>
+</html>
