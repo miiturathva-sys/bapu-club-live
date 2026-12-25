@@ -47,6 +47,77 @@
             transition: none !important;
             animation: none !important;
         }
+
+        /* 10-SECOND AUTO BANNER SLIDER (YELLOW & SAFFRON THEME) */
+        .bapu-slider-box {
+            position: relative;
+            width: 100%;
+            margin: 6px auto 12px auto;
+            border-radius: 14px;
+            overflow: hidden;
+            border: 1.5px solid #ff9900;
+            box-shadow: 0 4px 16px rgba(255, 140, 0, 0.35);
+            aspect-ratio: 16 / 9;
+            background: #140a00;
+            cursor: pointer;
+        }
+        .bapu-slider-track {
+            display: flex;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.6s ease-in-out;
+        }
+        .bapu-slide {
+            min-width: 100%;
+            height: 100%;
+        }
+        .bapu-slide img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .bapu-slider-counter {
+            position: absolute;
+            bottom: 8px;
+            right: 10px;
+            background: rgba(0, 0, 0, 0.72);
+            color: #ffd700;
+            font-size: 11px;
+            font-weight: 800;
+            padding: 3px 9px;
+            border-radius: 12px;
+            border: 1px solid #ff9900;
+            z-index: 2;
+        }
+
+        /* GLOBAL FIXED ROBOT SELF-SERVICE ICON (ALL PAGES) */
+        #robot-support-float {
+            display: none !important;
+        }
+        .bapu-global-robot-btn {
+            position: fixed;
+            right: 14px;
+            bottom: 86px;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 30% 30%, #ffffff, #ffe066 45%, #ff8c00 100%);
+            border: 2.5px solid #ffffff;
+            box-shadow: 0 4px 16px rgba(255, 140, 0, 0.65);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            font-size: 28px;
+            cursor: pointer;
+            z-index: 99990;
+            text-decoration: none;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .bapu-global-robot-btn:active {
+            transform: scale(0.92);
+        }
     </style>
 </head>
 <body style="background:#000000; color:#ffffff;">
@@ -60,6 +131,11 @@
     <script>
         (function () {
             var splash = document.getElementById("bapu-poster-splash");
+            var isSupportTab = window.location.search.indexOf("support=1") !== -1;
+            if (isSupportTab && splash) {
+                splash.style.display = "none";
+                return;
+            }
             setTimeout(function () {
                 if (splash) {
                     splash.style.display = "none";
@@ -209,13 +285,26 @@
 
             <!-- DASHBOARD -->
             <div id="dashboard-page">
-                <div class="promo-banner" onclick="switchNavTab('activity')" style="cursor:pointer;">
-                    <div>
-                        <div style="font-size:14px; font-weight:900; color:#ffd700;">LUCKY ROULETTE</div>
-                        <div style="font-size:16px; font-weight:900; color:#fff;">IPHONE 17 DUO</div>
-                        <div style="font-size:10px; color:#ffe066; margin-top:4px;">Spin Now & Win Big</div>
+                <!-- 15-IMAGE AUTO-SCROLLING BANNER SLIDER (10 SECONDS) -->
+                <div class="bapu-slider-box" id="bapuBannerSlider" onclick="switchNavTab('activity')">
+                    <div class="bapu-slider-track" id="bapuSliderTrack">
+                        <div class="bapu-slide"><img src="1798189753935.png" alt="Bapu Club Offer 1"></div>
+                        <div class="bapu-slide"><img src="1798189780188.png" alt="Bapu Club Offer 2"></div>
+                        <div class="bapu-slide"><img src="1798189810344.png" alt="Bapu Club Offer 3"></div>
+                        <div class="bapu-slide"><img src="1798189859362.png" alt="Bapu Club Offer 4"></div>
+                        <div class="bapu-slide"><img src="1798189957682.png" alt="Bapu Club Offer 5"></div>
+                        <div class="bapu-slide"><img src="1798189991466.png" alt="Bapu Club Offer 6"></div>
+                        <div class="bapu-slide"><img src="1798190027304.png" alt="Bapu Club Offer 7"></div>
+                        <div class="bapu-slide"><img src="1798190058430.png" alt="Bapu Club Offer 8"></div>
+                        <div class="bapu-slide"><img src="1798190083192.png" alt="Bapu Club Offer 9"></div>
+                        <div class="bapu-slide"><img src="1798190120107.png" alt="Bapu Club Offer 10"></div>
+                        <div class="bapu-slide"><img src="1798190151959.png" alt="Bapu Club Offer 11"></div>
+                        <div class="bapu-slide"><img src="1798190179685.png" alt="Bapu Club Offer 12"></div>
+                        <div class="bapu-slide"><img src="1798190205008.png" alt="Bapu Club Offer 13"></div>
+                        <div class="bapu-slide"><img src="1798190229077.png" alt="Bapu Club Offer 14"></div>
+                        <div class="bapu-slide"><img src="1798190254828.png" alt="Bapu Club Offer 15"></div>
                     </div>
-                    <div style="font-size:40px;">📱🎡</div>
+                    <div class="bapu-slider-counter" id="bapuSliderCounter">1 / 15</div>
                 </div>
 
                 <div class="notice-ticker-box" onclick="window.open('https://t.me/+yNoqV4-94ck2ZTg1', '_blank')" style="cursor:pointer;">
@@ -774,7 +863,7 @@
                     <span class="dragon-float-emoji">🐉</span>
                 </div>
 
-                <!-- FLOATING ROBOT SELF-SERVICE ICON -->
+                <!-- FLOATING ROBOT SELF-SERVICE ICON (REPLACED BY GLOBAL FIXED BUTTON) -->
                 <div class="robot-float-btn" id="robot-support-float" onclick="openSelfServiceCenter()" title="Self Service Support">
                     <span class="robot-float-emoji">🤖</span>
                 </div>
@@ -1411,6 +1500,9 @@
         </div>
     </div>
 
+    <!-- GLOBAL FIXED ROBOT SELF-SERVICE BUTTON (ALL PAGES) -->
+    <a id="bapu-global-robot-btn" class="bapu-global-robot-btn" href="?support=1" target="_blank" rel="noopener" title="Self Service Center">🤖</a>
+
     <!-- AVIATOR FULLSCREEN OVERLAY -->
     <div id="aviator-game-overlay" style="display:none; position:fixed; inset:0; width:100%; height:100%; z-index:99998; background:#0b0b0e;">
         <iframe id="aviator-game-iframe" src="" allow="autoplay; fullscreen" style="width:100%; height:100%; border:none; display:block;"></iframe>
@@ -1450,6 +1542,79 @@
             const upiUrl = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent("Bapu Club")}&am=${encodeURIComponent(amt)}&cu=INR`;
             window.location.href = upiUrl;
         }
+    </script>
+
+    <!-- 10-Second Auto Banner Slider & Persistent Robot Support Controller -->
+    <script>
+        (function () {
+            // 1. 15-Banner 10-Second Auto Slider + Touch Swipe
+            var totalSlides = 15;
+            var currentSlide = 0;
+            var track = document.getElementById("bapuSliderTrack");
+            var counter = document.getElementById("bapuSliderCounter");
+            var sliderBox = document.getElementById("bapuBannerSlider");
+
+            function goToSlide(idx) {
+                currentSlide = (idx + totalSlides) % totalSlides;
+                if (track) track.style.transform = "translateX(-" + (currentSlide * 100) + "%)";
+                if (counter) counter.innerText = (currentSlide + 1) + " / " + totalSlides;
+            }
+
+            setInterval(function () {
+                goToSlide(currentSlide + 1);
+            }, 10000);
+
+            if (sliderBox) {
+                var touchStartX = 0;
+                sliderBox.addEventListener("touchstart", function (e) {
+                    touchStartX = e.touches[0].clientX;
+                }, { passive: true });
+                sliderBox.addEventListener("touchend", function (e) {
+                    var diff = touchStartX - e.changedTouches[0].clientX;
+                    if (Math.abs(diff) > 40) {
+                        goToSlide(diff > 0 ? currentSlide + 1 : currentSlide - 1);
+                    }
+                }, { passive: true });
+            }
+
+            // 2. Show/Hide Global Fixed Robot Icon automatically on main app pages
+            var robotBtn = document.getElementById("bapu-global-robot-btn");
+            function syncRobotVisibility() {
+                if (!robotBtn) return;
+                var authPage = document.getElementById("auth-page");
+                var supportView = document.getElementById("self-service-view");
+                var adminView = document.getElementById("admin-panel-view");
+                var splashView = document.getElementById("bapu-poster-splash");
+
+                var authVisible = authPage && getComputedStyle(authPage).display !== "none";
+                var supportVisible = supportView && getComputedStyle(supportView).display !== "none";
+                var adminVisible = adminView && getComputedStyle(adminView).display !== "none";
+                var splashVisible = splashView && getComputedStyle(splashView).display !== "none";
+
+                if (authVisible || supportVisible || adminVisible || splashVisible) {
+                    robotBtn.style.display = "none";
+                } else {
+                    robotBtn.style.display = "flex";
+                }
+            }
+            setInterval(syncRobotVisibility, 400);
+
+            // 3. Auto-open Self Service Center when opened in a new Chrome tab (?support=1)
+            if (window.location.search.indexOf("support=1") !== -1) {
+                window.addEventListener("load", function () {
+                    setTimeout(function () {
+                        if (typeof openSelfServiceCenter === "function") {
+                            openSelfServiceCenter();
+                        } else {
+                            var authP = document.getElementById("auth-page");
+                            var supV = document.getElementById("self-service-view");
+                            if (authP) authP.style.display = "none";
+                            if (supV) supV.style.display = "block";
+                        }
+                    }, 350);
+                });
+            }
+        })();
     </script>
 </body>
 </html>
