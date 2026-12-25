@@ -288,21 +288,21 @@
                 <!-- 15-IMAGE AUTO-SCROLLING BANNER SLIDER (10 SECONDS) -->
                 <div class="bapu-slider-box" id="bapuBannerSlider" onclick="switchNavTab('activity')">
                     <div class="bapu-slider-track" id="bapuSliderTrack">
-                        <div class="bapu-slide"><img src="1798189753935.png" alt="Bapu Club Offer 1"></div>
-                        <div class="bapu-slide"><img src="1798189780188.png" alt="Bapu Club Offer 2"></div>
-                        <div class="bapu-slide"><img src="1798189810344.png" alt="Bapu Club Offer 3"></div>
-                        <div class="bapu-slide"><img src="1798189859362.png" alt="Bapu Club Offer 4"></div>
-                        <div class="bapu-slide"><img src="1798189957682.png" alt="Bapu Club Offer 5"></div>
-                        <div class="bapu-slide"><img src="1798189991466.png" alt="Bapu Club Offer 6"></div>
-                        <div class="bapu-slide"><img src="1798190027304.png" alt="Bapu Club Offer 7"></div>
-                        <div class="bapu-slide"><img src="1798190058430.png" alt="Bapu Club Offer 8"></div>
-                        <div class="bapu-slide"><img src="1798190083192.png" alt="Bapu Club Offer 9"></div>
-                        <div class="bapu-slide"><img src="1798190120107.png" alt="Bapu Club Offer 10"></div>
-                        <div class="bapu-slide"><img src="1798190151959.png" alt="Bapu Club Offer 11"></div>
-                        <div class="bapu-slide"><img src="1798190179685.png" alt="Bapu Club Offer 12"></div>
-                        <div class="bapu-slide"><img src="1798190205008.png" alt="Bapu Club Offer 13"></div>
-                        <div class="bapu-slide"><img src="1798190229077.png" alt="Bapu Club Offer 14"></div>
-                        <div class="bapu-slide"><img src="1798190254828.png" alt="Bapu Club Offer 15"></div>
+                        <div class="bapu-slide"><img src="1798189753935.png" alt="Bapu Club Offer 1" loading="eager"></div>
+                        <div class="bapu-slide"><img src="1798189780188.png" alt="Bapu Club Offer 2" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798189810344.png" alt="Bapu Club Offer 3" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798189859362.png" alt="Bapu Club Offer 4" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798189957682.png" alt="Bapu Club Offer 5" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798189991466.png" alt="Bapu Club Offer 6" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190027304.png" alt="Bapu Club Offer 7" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190058430.png" alt="Bapu Club Offer 8" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190083192.png" alt="Bapu Club Offer 9" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190120107.png" alt="Bapu Club Offer 10" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190151959.png" alt="Bapu Club Offer 11" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190179685.png" alt="Bapu Club Offer 12" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190205008.png" alt="Bapu Club Offer 13" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190229077.png" alt="Bapu Club Offer 14" loading="lazy"></div>
+                        <div class="bapu-slide"><img src="1798190254828.png" alt="Bapu Club Offer 15" loading="lazy"></div>
                     </div>
                     <div class="bapu-slider-counter" id="bapuSliderCounter">1 / 15</div>
                 </div>
@@ -1601,18 +1601,9 @@
 
             // 3. Auto-open Self Service Center when opened in a new Chrome tab (?support=1)
             if (window.location.search.indexOf("support=1") !== -1) {
-                window.addEventListener("load", function () {
-                    setTimeout(function () {
-                        if (typeof openSelfServiceCenter === "function") {
-                            openSelfServiceCenter();
-                        } else {
-                            var authP = document.getElementById("auth-page");
-                            var supV = document.getElementById("self-service-view");
-                            if (authP) authP.style.display = "none";
-                            if (supV) supV.style.display = "block";
-                        }
-                    }, 350);
-                });
+                var supStyle = document.createElement("style");
+                supStyle.innerHTML = "#bapu-poster-splash, #auth-page, #dashboard-page, #top-nav-bar, #app-bottom-nav, #welcome-popmodal, #bapu-global-robot-btn { display: none !important; } #self-service-view { display: block !important; min-height: 100vh !important; }";
+                document.head.appendChild(supStyle);
             }
         })();
     </script>
