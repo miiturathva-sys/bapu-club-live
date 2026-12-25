@@ -250,14 +250,73 @@
   function saveHistory(key, val) {
     try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {}
   }
+  function getTodayKey() {
+    const d = new Date();
+    return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+  }
+
+  // असली Firebase यूज़र व वॉलेट हेल्पर
+  function getCurrentUser(callback) {
+    if (typeof firebase === "undefined" || !firebase.database) {
+      alert("सिस्टम लोड हो रहा है, कृपया 2 सेकंड बाद कोशिश करें।");
+      return;
+    }
+    let phone = "";
+    try {
+      if (window.currentUser && window.currentUser.phone) phone = window.currentUser.phone;
+      else if (localStorage.getItem("bapu_logged_phone")) phone = localStorage.getItem("bapu_logged_phone");
+      else if (localStorage.getItem("loggedInUser")) phone = localStorage.getItem("loggedInUser");
+    } catch (e) {}
+
+    const uidEl = document.getElementById("acc-uid-val");
+    const myUid = uidEl ? uidEl.innerText.trim() : "";
+
+    const db = firebase.database();
+    db.ref("users").once("value").then(function (snap) {
+      const all = snap.val() || {};
+      let foundKey = null;
+      let foundUser = null;
+      Object.keys(all).forEach(function (k) {
+        const u = all[k] || {};
+        if ((phone && (k === phone || u.phone === phone)) || (myUid && String(u.uid) === String(myUid))) {
+          foundKey = k;
+          foundUser = u;
+        }
+      });
+      if (!foundKey || !foundUser) {
+        alert("कृपया पहले लॉगिन करें।");
+        return;
+      }
+      callback(db.ref("users/" + foundKey), foundUser, foundKey);
+    }).catch(function () {
+      alert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
+    });
+  }
+
+  function creditUserWallet(userRef, userObj, amount, extraUpdates, recordTitle, successMsg) {
+    const curBal = Number(userObj.balance || 0);
+    const newBal = curBal + Number(amount);
+    const updates = Object.assign({ balance: newBal }, extraUpdates || {});
+    return userRef.update(updates).then(function () {
+      if (window.currentUser) window.currentUser.balance = newBal;
+      if (typeof window.updateAllBalanceDisplays === "function") {
+        window.updateAllBalanceDisplays();
+      }
+      const records = getHistory("bapu_bonus_records", []);
+      records.unshift({
+        title: recordTitle || "Activity Bonus",
+        amt: "₹" + Number(amount).toFixed(2),
+        time: new Date().toLocaleString(),
+        status: "Received"
+      });
+      saveHistory("bapu_bonus_records", records);
+      alert(successMsg || ("🎉 बधाई हो! ₹" + Number(amount).toFixed(2) + " आपके वॉलेट में जुड़ गए हैं।"));
+    });
+  }
 
   // ==================== 1. BONUS DETAILS ====================
   window.openBonusDetailsModal = function () {
-    const records = getHistory("bapu_bonus_records", [
-      { title: "VIP monthly reward", amt: "₹9.00", time: "2026-12-06 10:53:41", status: "Received" },
-      { title: "Washing Code Rebate", amt: "₹1.30", time: "2026-11-22 01:00:40", status: "Received" },
-      { title: "Super Jackpot", amt: "₹55.00", time: "2026-11-21 17:56:55", status: "Received" }
-    ]);
+    const records = getHistory("bapu_bonus_records", []);
 
     function render(tab) {
       const list = records.filter(r => tab === "Received" ? r.status === "Received" : false);
@@ -292,44 +351,67 @@
   // ==================== 2. ACTIVITY AWARD ====================
   window.openActivityAwardModal = function () {
     const tasks = [
-      { target: "30000", reward: "₹25.00" },
-      { target: "80000", reward: "₹50.00" },
-      { target: "180000", reward: "₹150.00" },
-      { target: "300000", reward: "₹500.00" },
-      { target: "450000", reward: "₹700.00" },
-      { target: "900000", reward: "₹1,500.00" }
+      { target: 30000, reward: 25 },
+      { target: 80000, reward: 50 },
+      { target: 180000, reward: 150 },
+      { target: 300000, reward: 500 },
+      { target: 450000, reward: 700 },
+      { target: 900000, reward: 1500 }
     ];
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Activity Award</span>
-        <span class="bfp-right-action" onclick="openBonusDetailsModal()">🕒 Collection record</span>
-      </div>
-      <div class="bfp-banner">
-        <h2>Activity Award</h2>
-        <p>Complete weekly/daily tasks to receive rich rewards. Weekly rewards cannot be accumulated to the next week.</p>
-      </div>
-      <div class="bfp-container">
-        ${tasks.map(t => `
-          <div class="bfp-card">
-            <div class="bfp-pill-row">
-              <span class="bfp-tag">weekly tasks</span>
-              <span class="bfp-status">Unfinished</span>
-            </div>
-            <div style="font-size:14px; font-weight:700; display:flex; justify-content:space-between;">
-              <span>🎰 Weekly Slots Betting Task</span>
-              <span style="color:#ff5252;">0/${t.target}</span>
-            </div>
-            <div class="bfp-desc-box">Member must place bets on "SLOTS" or "WINGO" game and reach the minimum requirement betting amount in a week to receive the reward.</div>
-            <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px;">
-              <span style="color:#aaa;">Award amount</span>
-              <span style="color:#ffd700; font-weight:900;">💰 ${t.reward}</span>
-            </div>
-            <button class="bfp-btn-outline" onclick="closeBapuFullPage(); if(typeof openWingoGame==='function') openWingoGame();">to complete</button>
-          </div>
-        `).join("")}
-      </div>
-    `);
+    getCurrentUser(function (userRef, u) {
+      const totalBet = Number(u.totalBet || u.totalWager || 0);
+      const claimedMap = u.activityAwardsClaimed || {};
+
+      openFullPage(`
+        <div class="bfp-header">
+          <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+          <span class="bfp-title">Activity Award</span>
+          <span class="bfp-right-action" onclick="openBonusDetailsModal()">🕒 Collection record</span>
+        </div>
+        <div class="bfp-banner">
+          <h2>Activity Award</h2>
+          <p>Complete weekly/daily tasks to receive rich rewards. Weekly rewards cannot be accumulated to the next week.</p>
+        </div>
+        <div class="bfp-container">
+          ${tasks.map(t => {
+            const done = totalBet >= t.target;
+            const claimed = !!claimedMap["t_" + t.target];
+            const btnHtml = claimed
+              ? `<button class="bfp-btn-grey" disabled>Received ✓</button>`
+              : (done
+                ? `<button class="bfp-btn-gold" onclick="window._claimActAward(${t.target}, ${t.reward})">Claim ₹${t.reward}</button>`
+                : `<button class="bfp-btn-outline" onclick="closeBapuFullPage(); if(typeof openWingoGame==='function') openWingoGame();">to complete</button>`);
+            return `
+              <div class="bfp-card">
+                <div class="bfp-pill-row">
+                  <span class="bfp-tag">weekly tasks</span>
+                  <span class="bfp-status">${claimed ? "Completed" : (done ? "Ready to Claim" : "Unfinished")}</span>
+                </div>
+                <div style="font-size:14px; font-weight:700; display:flex; justify-content:space-between;">
+                  <span>🎰 Weekly Betting Task</span>
+                  <span style="color:${done ? '#00e676' : '#ff5252'};">${Math.min(totalBet, t.target).toFixed(0)}/${t.target}</span>
+                </div>
+                <div class="bfp-desc-box">Member must place bets on "SLOTS" or "WINGO" game and reach the minimum requirement betting amount to receive the reward.</div>
+                <div style="display:flex; justify-content:space-between; margin-bottom:12px; font-size:13px;">
+                  <span style="color:#aaa;">Award amount</span>
+                  <span style="color:#ffd700; font-weight:900;">💰 ₹${t.reward.toFixed(2)}</span>
+                </div>
+                ${btnHtml}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `);
+
+      window._claimActAward = function (target, reward) {
+        if (claimedMap["t_" + target] || totalBet < target) return;
+        const upd = {};
+        upd["activityAwardsClaimed/t_" + target] = true;
+        creditUserWallet(userRef, u, reward, upd, "Activity Award (Bet " + target + ")").then(function () {
+          window.openActivityAwardModal();
+        });
+      };
+    });
   };
 
   // ==================== 3. INVITATION BONUS ====================
@@ -387,230 +469,284 @@
     `);
   };
 
-  // ==================== 4. BETTING REBATE ====================
+  // ==================== 4. BETTING REBATE (REAL 0.1%) ====================
   window.openBettingRebateModal = function () {
-    let rebateAmt = parseFloat(localStorage.getItem("bapu_rebate_avail") || "18.96");
-    let totalRebate = parseFloat(localStorage.getItem("bapu_rebate_total") || "1.62");
+    getCurrentUser(function (userRef, u) {
+      const totalBet = Number(u.totalBet || u.totalWager || 0);
+      const claimedBet = Number(u.rebateClaimedBet || 0);
+      const pendingBet = Math.max(0, totalBet - claimedBet);
+      const rebateAmt = Number((pendingBet * 0.001).toFixed(2));
+      const totalRebate = Number(u.totalRebateEarned || 0);
 
-    function render(tab) {
+      function render(tab) {
+        openFullPage(`
+          <div class="bfp-header">
+            <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+            <span class="bfp-title">Rebate</span>
+            <span style="width:24px;"></span>
+          </div>
+          <div class="bfp-tabs">
+            <div class="bfp-tab ${tab==='All'?'active':''}" onclick="window._bfpRebTab('All')">All</div>
+            <div class="bfp-tab ${tab==='Lottery'?'active':''}" onclick="window._bfpRebTab('Lottery')">Lottery</div>
+            <div class="bfp-tab ${tab==='Casino'?'active':''}" onclick="window._bfpRebTab('Casino')">Casino</div>
+            <div class="bfp-tab ${tab==='Slots'?'active':''}" onclick="window._bfpRebTab('Slots')">Slots</div>
+          </div>
+          <div class="bfp-container">
+            <div class="bfp-card">
+              <div style="font-size:14px; font-weight:800;">${tab}-Total betting rebate (0.1%)</div>
+              <div style="font-size:24px; font-weight:900; color:#ffd700; margin:8px 0;">🪙 ₹${rebateAmt.toFixed(2)}</div>
+              <div class="bfp-two-grid">
+                <div class="bfp-mini-box"><div style="font-size:11px; color:#aaa;">Unclaimed Bet</div><div style="color:#ff9900; font-weight:900; font-size:16px; margin-top:4px;">₹${pendingBet.toFixed(0)}</div></div>
+                <div class="bfp-mini-box"><div style="font-size:11px; color:#aaa;">Total rebate</div><div style="color:#ffd700; font-weight:900; font-size:16px; margin-top:4px;">₹${totalRebate.toFixed(2)}</div></div>
+              </div>
+              <div style="font-size:11px; color:#999; margin-bottom:12px;">Minimum claim ₹1.00 (₹1,000 betting volume)</div>
+              <button class="bfp-btn-gold" onclick="window._claimRebateNow()">One-Click Rebate</button>
+            </div>
+            <button class="bfp-btn-outline" onclick="openBonusDetailsModal()">All history</button>
+          </div>
+        `);
+      }
+
+      window._bfpRebTab = render;
+      window._claimRebateNow = function () {
+        if (rebateAmt < 1) {
+          return alert("Rebate क्लेम करने के लिए कम से कम ₹1.00 (₹1,000 बेटिंग) होना ज़रूरी है।");
+        }
+        creditUserWallet(userRef, u, rebateAmt, {
+          rebateClaimedBet: totalBet,
+          totalRebateEarned: totalRebate + rebateAmt
+        }, "Betting Rebate").then(function () {
+          window.openBettingRebateModal();
+        });
+      };
+      render("All");
+    });
+  };
+
+  // ==================== 5. SUPER JACKPOT (REAL 20+ WINS) ====================
+  window.openSuperJackpotModal = function () {
+    getCurrentUser(function (userRef, u) {
+      const wins = Number(u.totalWins || 0);
+      const today = getTodayKey();
+      const claimedToday = u.lastJackpotClaimDate === today;
+      const canClaim = wins >= 20 && !claimedToday;
+
       openFullPage(`
         <div class="bfp-header">
           <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-          <span class="bfp-title">Rebate</span>
+          <span class="bfp-title">Super Jackpot</span>
           <span style="width:24px;"></span>
         </div>
-        <div class="bfp-tabs">
-          <div class="bfp-tab ${tab==='All'?'active':''}" onclick="window._bfpRebTab('All')">All</div>
-          <div class="bfp-tab ${tab==='Lottery'?'active':''}" onclick="window._bfpRebTab('Lottery')">Lottery</div>
-          <div class="bfp-tab ${tab==='Casino'?'active':''}" onclick="window._bfpRebTab('Casino')">Casino</div>
-          <div class="bfp-tab ${tab==='Slots'?'active':''}" onclick="window._bfpRebTab('Slots')">Slots</div>
+        <div class="bfp-banner">
+          <h2>Super Jackpot</h2>
+          <p>When you get 20+ wins in 【Slots】 or 【WinGo】, you can claim ₹55 additional bonus. Valid once per day!</p>
+        </div>
+        <div class="bfp-container">
+          <div class="bfp-two-grid">
+            <div class="bfp-mini-box" onclick="alert('Win 20 or more rounds in WinGo to unlock ₹55 Super Jackpot bonus!')">📋 Rule</div>
+            <div class="bfp-mini-box" onclick="alert('Top Winner: Member BAPU***730 - Won ₹5,500 Jackpot!')">👑 Winning star</div>
+          </div>
+          <div class="bfp-card">
+            <div class="bfp-pill-row">
+              <span class="bfp-tag green">${claimedToday ? 'Received' : (canClaim ? 'Ready' : 'In Progress')}</span>
+              <span style="font-size:11px; color:#aaa;">${today}</span>
+            </div>
+            <div style="font-weight:800; margin-bottom:8px;">🎮 WinGo Super Jackpot</div>
+            <div class="bfp-two-grid">
+              <div style="text-align:center;"><div style="color:#ffd700; font-weight:900; font-size:16px;">${wins} / 20</div><div style="font-size:11px; color:#888;">Your Wins</div></div>
+              <div style="text-align:center;"><div style="color:#ff5252; font-weight:900; font-size:16px;">₹55.00</div><div style="font-size:11px; color:#888;">Additional rewards</div></div>
+            </div>
+            <button class="${canClaim ? 'bfp-btn-gold' : 'bfp-btn-grey'}" onclick="window._claimSuperJackpot()">
+              ${claimedToday ? 'Received Today ✓' : (canClaim ? 'Claim ₹55.00 Now' : 'Need 20 Wins')}
+            </button>
+          </div>
+          <button class="bfp-btn-gold" onclick="closeBapuFullPage(); if(typeof openWingoGame==='function') openWingoGame();">Go bet</button>
+        </div>
+      `);
+
+      window._claimSuperJackpot = function () {
+        if (claimedToday) return alert("आप आज का Super Jackpot पहले ही ले चुके हैं।");
+        if (wins < 20) return alert("Super Jackpot पाने के लिए कम से कम 20 बार WinGo जीतना ज़रूरी है। अभी आपकी जीत: " + wins);
+        creditUserWallet(userRef, u, 55, { lastJackpotClaimDate: today }, "Super Jackpot").then(function () {
+          window.openSuperJackpotModal();
+        });
+      };
+    });
+  };
+
+  // ==================== 6. FIRST GIFT (REAL 35% UP TO ₹150) ====================
+  window.openFirstDepositModal = function () {
+    getCurrentUser(function (userRef, u) {
+      const totalDep = Number(u.totalDeposit || u.depositAmount || 0);
+      const claimed = !!u.firstGiftClaimed;
+      const bonusAmt = Math.min(150, Math.floor(totalDep * 0.35));
+
+      openFullPage(`
+        <div class="bfp-header">
+          <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+          <span class="bfp-title">Activity details</span>
+          <span style="width:24px;"></span>
+        </div>
+        <div class="bfp-banner">
+          <h2>First gift</h2>
+          <p>1. Bonus for first deposit (Min ₹100)</p>
+          <p>2. Play games and get bonuses only for new members</p>
+        </div>
+        <div class="bfp-container">
+          <div class="bfp-card" style="text-align:center;">
+            <div style="font-size:13px; color:#ffd700; font-weight:800;">Your First Deposit: ₹${totalDep}</div>
+            <div style="font-size:16px; color:#00e676; font-weight:900; margin-top:4px;">Eligible Bonus: ₹${totalDep >= 100 ? bonusAmt : 0}</div>
+          </div>
+          <table class="bfp-table">
+            <tr><th>Conditions of participation</th><th>Get Compensation Bonus</th><th>Bonus limit</th></tr>
+            <tr><td>First deposit (₹100+)</td><td>Total <b style="color:#ff9900;">35%</b> from First Deposit Amount</td><td style="color:#ffd700; font-weight:900;">₹150.00</td></tr>
+          </table>
+          <button class="${claimed ? 'bfp-btn-grey' : 'bfp-btn-gold'}" onclick="window._claimFirstGift()">
+            ${claimed ? 'Already Claimed ✓' : 'Apply Now & Claim'}
+          </button>
+        </div>
+      `);
+
+      window._claimFirstGift = function () {
+        if (claimed) return alert("आप First Gift बोनस पहले ही ले चुके हैं।");
+        if (totalDep < 100) return alert("First Gift बोनस पाने के लिए कम से कम ₹100 का पहला डिपॉज़िट ज़रूरी है।");
+        creditUserWallet(userRef, u, bonusAmt, { firstGiftClaimed: true }, "First Gift Bonus").then(function () {
+          window.openFirstDepositModal();
+        });
+      };
+    });
+  };
+
+  // ==================== 7. GIFTS (REAL REDEMPTION CODE) ====================
+  window.openGiftModal = function () {
+    getCurrentUser(function (userRef, u) {
+      const hist = getHistory("bapu_gift_hist", []);
+      const fbClaims = u.giftClaims || {};
+
+      openFullPage(`
+        <div class="bfp-header">
+          <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+          <span class="bfp-title">Gift</span>
+          <span style="width:24px;"></span>
+        </div>
+        <div class="bfp-banner" style="text-align:center;">
+          <div style="font-size:48px;">🎁✨</div>
+          <h2>Bapu Club Gift Box</h2>
         </div>
         <div class="bfp-container">
           <div class="bfp-card">
-            <div style="font-size:14px; font-weight:800;">${tab}-Total betting rebate</div>
-            <div style="font-size:24px; font-weight:900; color:#ffd700; margin:8px 0;">🪙 ₹${rebateAmt.toFixed(2)}</div>
-            <div class="bfp-two-grid">
-              <div class="bfp-mini-box"><div style="font-size:11px; color:#aaa;">Today rebate</div><div style="color:#ff9900; font-weight:900; font-size:16px; margin-top:4px;">0</div></div>
-              <div class="bfp-mini-box"><div style="font-size:11px; color:#aaa;">Total rebate</div><div style="color:#ffd700; font-weight:900; font-size:16px; margin-top:4px;">₹${totalRebate.toFixed(2)}</div></div>
-            </div>
-            <div style="font-size:11px; color:#999; margin-bottom:12px;">Automatic code washing at 01:00:00 every morning</div>
-            <button class="bfp-btn-gold" onclick="window._claimRebateNow()">One-Click Rebate</button>
-          </div>
-          <div style="font-size:15px; font-weight:900; color:#ffd700; margin:14px 0 8px 0;">| Rebate history</div>
-          <div class="bfp-card">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>Lottery</b><span style="color:#00b894; font-size:12px;">Completed</span></div>
-            <div style="font-size:12px; color:#bbb; display:flex; justify-content:space-between;"><span>Betting rebate: 121</span><span>Rate: 0.04%</span><span style="color:#ffd700;">₹0.05</span></div>
+            <div style="font-size:14px; font-weight:800; color:#ffd700;">Hi</div>
+            <div style="font-size:13px; color:#ccc; margin-top:4px;">We have a gift for you. Please enter the gift code below:</div>
+            <input type="text" id="bfp-gift-code-inp" class="bfp-input" placeholder="Please enter gift code">
+            <button class="bfp-btn-gold" onclick="window._redeemBapuGift()">Receive</button>
           </div>
           <div class="bfp-card">
-            <div style="display:flex; justify-content:space-between; margin-bottom:8px;"><b>Slots</b><span style="color:#00b894; font-size:12px;">Completed</span></div>
-            <div style="font-size:12px; color:#bbb; display:flex; justify-content:space-between;"><span>Betting rebate: 310.08</span><span>Rate: 0.04%</span><span style="color:#ffd700;">₹0.12</span></div>
+            <div style="font-size:14px; font-weight:800; color:#ffd700; margin-bottom:10px;">📋 History</div>
+            ${hist.length ? hist.map(h => `
+              <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #2a2014; font-size:12px;">
+                <span>Code: <b>${h.code}</b><br><span style="color:#888; font-size:10px;">${h.time}</span></span>
+                <span style="color:#00b894; font-weight:900;">+₹${h.amt}</span>
+              </div>`).join("") : `<div style="text-align:center; color:#777; padding:24px 0;">No data</div>`}
           </div>
-          <button class="bfp-btn-outline" onclick="openBonusDetailsModal()">All history</button>
         </div>
       `);
-    }
-    window._bfpRebTab = render;
-    window._claimRebateNow = function () {
-      if (rebateAmt <= 0) return alert("No rebate available right now!");
-      totalRebate += rebateAmt;
-      alert("₹" + rebateAmt.toFixed(2) + " Rebate claimed successfully!");
-      rebateAmt = 0;
-      localStorage.setItem("bapu_rebate_avail", "0");
-      localStorage.setItem("bapu_rebate_total", totalRebate.toFixed(2));
-      render("All");
-    };
-    render("All");
+
+      window._redeemBapuGift = function () {
+        const code = (document.getElementById("bfp-gift-code-inp").value || "").trim().toUpperCase();
+        if (!code) return alert("कृपया सही Gift Code डालें!");
+        if (fbClaims[code]) return alert("आप यह Gift Code पहले ही इस्तेमाल कर चुके हैं!");
+        const defaultCodes = { "BAPU50": 50, "BAPU100": 100, "VIP2027": 200 };
+        const amt = defaultCodes[code];
+        if (!amt) return alert("यह Gift Code गलत या एक्सपायर हो चुका है!");
+        const upd = {};
+        upd["giftClaims/" + code] = true;
+        creditUserWallet(userRef, u, amt, upd, "Gift Code (" + code + ")").then(function () {
+          const used = getHistory("bapu_gift_hist", []);
+          used.unshift({ code: code, amt: amt, time: new Date().toLocaleString() });
+          saveHistory("bapu_gift_hist", used);
+          window.openGiftModal();
+        });
+      };
+    });
   };
 
-  // ==================== 5. SUPER JACKPOT ====================
-  window.openSuperJackpotModal = function () {
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Super Jackpot</span>
-        <span style="width:24px;"></span>
-      </div>
-      <div class="bfp-banner">
-        <h2>Super Jackpot</h2>
-        <p>When you get the Super Jackpot in 【Slots】 or 【WinGo】, you can get 1 additional bonus. Valid for 1 day!</p>
-      </div>
-      <div class="bfp-container">
-        <button class="bfp-btn-grey" style="margin-bottom:12px;" onclick="alert('No pending jackpot bonuses to receive in batches.')">Receive in batches</button>
-        <div class="bfp-two-grid">
-          <div class="bfp-mini-box" onclick="alert('Win 20X or more in a single bet to unlock Super Jackpot extra cash!')">📋 Rule</div>
-          <div class="bfp-mini-box" onclick="alert('Top Winner: Member BAPU***730 - Won ₹5,500 Jackpot!')">👑 Winning star</div>
-        </div>
-        <div class="bfp-card">
-          <div class="bfp-pill-row">
-            <span class="bfp-tag green">Received</span>
-            <span style="font-size:11px; color:#aaa;">2026-11-21 10:20:00</span>
-          </div>
-          <div style="font-weight:800; margin-bottom:8px;">🎮 Chicken Shoot / WinGo</div>
-          <div class="bfp-two-grid">
-            <div style="text-align:center;"><div style="color:#ffd700; font-weight:900; font-size:16px;">24X</div><div style="font-size:11px; color:#888;">Number of wins</div></div>
-            <div style="text-align:center;"><div style="color:#ff5252; font-weight:900; font-size:16px;">₹55.00</div><div style="font-size:11px; color:#888;">Additional rewards</div></div>
-          </div>
-          <button class="bfp-btn-grey">Received</button>
-        </div>
-        <button class="bfp-btn-gold" onclick="closeBapuFullPage(); if(typeof openWingoGame==='function') openWingoGame();">Go bet</button>
-      </div>
-    `);
-  };
-
-  // ==================== 6. FIRST GIFT ====================
-  window.openFirstDepositModal = function () {
-    const applied = localStorage.getItem("bapu_first_gift_applied") === "1";
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Activity details</span>
-        <span style="width:24px;"></span>
-      </div>
-      <div class="bfp-banner">
-        <h2>First gift</h2>
-        <p>1. Bonus for first deposit negative profit</p>
-        <p>2. Play games and get bonuses only for new members</p>
-      </div>
-      <div class="bfp-container">
-        <div class="bfp-card" style="text-align:center;">
-          <div style="font-size:13px; color:#ffd700; font-weight:800;">Event start time</div>
-          <div style="font-size:16px; color:#ff5252; font-weight:900; margin-top:4px;">2026-03-26 00:00:00</div>
-        </div>
-        <table class="bfp-table">
-          <tr><th>Conditions of participation</th><th>Get Compensation Bonus</th><th>Bonus limit</th></tr>
-          <tr><td>First deposit for new users</td><td>Total <b style="color:#ff9900;">35%</b> compensation from First Deposit Amount</td><td style="color:#ffd700; font-weight:900;">₹150.00</td></tr>
-        </table>
-        <button class="${applied ? 'bfp-btn-grey' : 'bfp-btn-gold'}" onclick="localStorage.setItem('bapu_first_gift_applied','1'); alert('Application successful! Bonus will be credited after verification.'); openFirstDepositModal();">
-          ${applied ? 'Application successful' : 'Apply Now'}
-        </button>
-      </div>
-    `);
-  };
-
-  // ==================== 7. GIFTS (REDEMPTION CODE) ====================
-  window.openGiftModal = function () {
-    const hist = getHistory("bapu_gift_hist", []);
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Gift</span>
-        <span style="width:24px;"></span>
-      </div>
-      <div class="bfp-banner" style="text-align:center;">
-        <div style="font-size:48px;">🎁✨</div>
-        <h2>Bapu Club Gift Box</h2>
-      </div>
-      <div class="bfp-container">
-        <div class="bfp-card">
-          <div style="font-size:14px; font-weight:800; color:#ffd700;">Hi</div>
-          <div style="font-size:13px; color:#ccc; margin-top:4px;">We have a gift for you. Please enter the gift code below:</div>
-          <input type="text" id="bfp-gift-code-inp" class="bfp-input" placeholder="Please enter gift code">
-          <button class="bfp-btn-gold" onclick="window._redeemBapuGift()">Receive</button>
-        </div>
-        <div class="bfp-card">
-          <div style="font-size:14px; font-weight:800; color:#ffd700; margin-bottom:10px;">📋 History</div>
-          ${hist.length ? hist.map(h => `
-            <div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #2a2014; font-size:12px;">
-              <span>Code: <b>${h.code}</b><br><span style="color:#888; font-size:10px;">${h.time}</span></span>
-              <span style="color:#00b894; font-weight:900;">+₹${h.amt}</span>
-            </div>`).join("") : `<div style="text-align:center; color:#777; padding:24px 0;">No data</div>`}
-        </div>
-      </div>
-    `);
-    window._redeemBapuGift = function () {
-      const code = (document.getElementById("bfp-gift-code-inp").value || "").trim().toUpperCase();
-      if (!code) return alert("Please enter a valid gift code!");
-      const used = getHistory("bapu_gift_hist", []);
-      if (used.some(u => u.code === code)) return alert("You have already claimed this gift code!");
-      const defaultCodes = { "BAPU50": 50, "BAPU100": 100, "VIP2027": 200 };
-      const amt = defaultCodes[code];
-      if (!amt) return alert("Invalid or expired gift code!");
-      used.unshift({ code: code, amt: amt, time: new Date().toLocaleString() });
-      saveHistory("bapu_gift_hist", used);
-      alert("Congratulations! ₹" + amt + " Gift received!");
-      openGiftModal();
-    };
-  };
-
-  // ==================== 8. ATTENDANCE BONUS ====================
+  // ==================== 8. ATTENDANCE BONUS (REAL DEPOSIT CHECK) ====================
   window.openAttendanceModal = function () {
-    let days = parseInt(localStorage.getItem("bapu_att_days") || "0", 10);
-    let acc = parseFloat(localStorage.getItem("bapu_att_acc") || "0");
-    const rewards = [5, 18, 100, 200, 400, 3000, 7000];
+    const tiers = [
+      { day: 1, bonus: 5, reqDep: 100 },
+      { day: 2, bonus: 18, reqDep: 300 },
+      { day: 3, bonus: 100, reqDep: 2000 },
+      { day: 4, bonus: 200, reqDep: 5000 },
+      { day: 5, bonus: 400, reqDep: 10000 },
+      { day: 6, bonus: 3000, reqDep: 50000 },
+      { day: 7, bonus: 7000, reqDep: 100000 }
+    ];
 
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Attendance</span>
-        <span style="width:24px;"></span>
-      </div>
-      <div class="bfp-banner">
-        <h2>Attendance bonus</h2>
-        <p>Get rewards based on consecutive login days</p>
-        <div style="background:#fff; color:#b33c00; display:inline-block; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px; margin:8px 0;">
-          Attended consecutively ${days} Day
+    getCurrentUser(function (userRef, u) {
+      const totalDep = Number(u.totalDeposit || u.depositAmount || 0);
+      const att = u.attendancePro || { streak: 0, lastDate: "", totalEarned: 0 };
+      const days = Number(att.streak || 0);
+      const acc = Number(att.totalEarned || 0);
+      const today = getTodayKey();
+
+      openFullPage(`
+        <div class="bfp-header">
+          <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+          <span class="bfp-title">Attendance</span>
+          <span style="width:24px;"></span>
         </div>
-        <div style="font-size:11px;">Accumulated</div>
-        <div style="font-size:22px; font-weight:900; color:#ffd700;">₹${acc.toFixed(2)}</div>
-        <div class="bfp-two-grid" style="margin-top:10px; margin-bottom:0;">
-          <button class="bfp-btn-gold" style="padding:8px; font-size:12px;" onclick="alert('Sign in daily consecutively for 7 days to win up to ₹7,000!')">Game Rules</button>
-          <button class="bfp-btn-gold" style="padding:8px; font-size:12px;" onclick="openBonusDetailsModal()">Attendance history</button>
-        </div>
-      </div>
-      <div class="bfp-container">
-        <div class="bfp-att-grid">
-          ${rewards.slice(0, 6).map((r, i) => `
-            <div class="bfp-att-card ${i < days ? 'done' : ''}">
-              <div style="color:#ffd700; font-weight:900; font-size:14px;">₹${r.toFixed(2)}</div>
-              <div style="font-size:28px; margin:6px 0;">${i < days ? '✅' : '🪙'}</div>
-              <div style="font-size:12px; color:#ccc;">${i + 1} Day</div>
-            </div>`).join("")}
-        </div>
-        <div class="bfp-card" style="display:flex; align-items:center; justify-content:space-around;">
-          <div style="font-size:48px;">🎁</div>
-          <div style="text-align:center;">
-            <div style="color:#ffd700; font-size:20px; font-weight:900;">— ₹7,000.00 —</div>
-            <div style="font-size:13px; color:#ccc; margin-top:4px;">7 Day</div>
+        <div class="bfp-banner">
+          <h2>Attendance bonus</h2>
+          <p>Get rewards based on consecutive login days & deposit targets</p>
+          <div style="background:#fff; color:#b33c00; display:inline-block; padding:4px 12px; border-radius:8px; font-weight:900; font-size:12px; margin:8px 0;">
+            Attended consecutively ${days} Day | Deposit: ₹${totalDep}
+          </div>
+          <div style="font-size:11px;">Accumulated</div>
+          <div style="font-size:22px; font-weight:900; color:#ffd700;">₹${acc.toFixed(2)}</div>
+          <div class="bfp-two-grid" style="margin-top:10px; margin-bottom:0;">
+            <button class="bfp-btn-gold" style="padding:8px; font-size:12px;" onclick="alert('Day 1: ₹100 Dep | Day 2: ₹300 Dep | Day 3: ₹2,000 Dep | Day 4: ₹5,000 Dep | Day 5: ₹10,000 Dep | Day 6: ₹50,000 Dep | Day 7: ₹1,00,000 Dep')">Game Rules</button>
+            <button class="bfp-btn-gold" style="padding:8px; font-size:12px;" onclick="openBonusDetailsModal()">Attendance history</button>
           </div>
         </div>
-        <button class="bfp-btn-gold" onclick="window._claimAttendance()">Attendance</button>
-      </div>
-    `);
+        <div class="bfp-container">
+          <div class="bfp-att-grid">
+            ${tiers.slice(0, 6).map((t, i) => `
+              <div class="bfp-att-card ${i < days ? 'done' : ''}">
+                <div style="color:#ffd700; font-weight:900; font-size:14px;">₹${t.bonus.toFixed(2)}</div>
+                <div style="font-size:26px; margin:5px 0;">${i < days ? '✅' : '🪙'}</div>
+                <div style="font-size:12px; color:#ccc;">${t.day} Day</div>
+                <div style="font-size:9px; color:#ff9900; margin-top:2px;">Min Dep: ₹${t.reqDep}</div>
+              </div>`).join("")}
+          </div>
+          <div class="bfp-card" style="display:flex; align-items:center; justify-content:space-around;">
+            <div style="font-size:48px;">🎁</div>
+            <div style="text-align:center;">
+              <div style="color:#ffd700; font-size:20px; font-weight:900;">— ₹7,000.00 —</div>
+              <div style="font-size:13px; color:#ccc; margin-top:4px;">7 Day (Min Dep: ₹1,00,000)</div>
+            </div>
+          </div>
+          <button class="bfp-btn-gold" onclick="window._claimAttendance()">Attendance</button>
+        </div>
+      `);
 
-    window._claimAttendance = function () {
-      const today = new Date().toDateString();
-      if (localStorage.getItem("bapu_att_last") === today) {
-        return alert("You have already checked in today! Come back tomorrow.");
-      }
-      const nextDay = days < 7 ? days : 0;
-      const winAmt = rewards[nextDay];
-      days = nextDay + 1;
-      acc += winAmt;
-      localStorage.setItem("bapu_att_days", String(days));
-      localStorage.setItem("bapu_att_acc", String(acc));
-      localStorage.setItem("bapu_att_last", today);
-      alert("Day " + days + " Attendance Successful! You won ₹" + winAmt.toFixed(2));
-      openAttendanceModal();
-    };
+      window._claimAttendance = function () {
+        if (att.lastDate === today) {
+          return alert("आप आज की Attendance पहले ही ले चुके हैं। कल फिर आएँ!");
+        }
+        const nextIdx = days < 7 ? days : 6;
+        const tier = tiers[nextIdx];
+        if (totalDep < tier.reqDep) {
+          return alert("Day " + tier.day + " बोनस (₹" + tier.bonus + ") लेने के लिए कम से कम ₹" + tier.reqDep + " का डिपॉज़िट ज़रूरी है।\nआपका अभी का डिपॉज़िट: ₹" + totalDep);
+        }
+        const newAtt = {
+          streak: nextIdx + 1,
+          lastDate: today,
+          totalEarned: acc + tier.bonus
+        };
+        creditUserWallet(userRef, u, tier.bonus, { attendancePro: newAtt }, "Attendance Day " + tier.day).then(function () {
+          window.openAttendanceModal();
+        });
+      };
+    });
   };
 })();
