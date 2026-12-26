@@ -1,9 +1,89 @@
 /* =========================================================
    BAPU CLUB - EXTRA PRO (extra-pro.js)
-   1. Single-User Gift Code System
-   2. Fullscreen Original Withdraw System (Bank/UPI/USDT + Password Confirm + 8 Latest & All History)
+   1. Global Bapu Club Branded Popup (Replaces ALL browser alerts)
+   2. Permanent Locked & Pre-filled Invite Code (URL ref or BAPU2027)
+   3. Single-User Gift Code System
+   4. Fullscreen Original Withdraw System + Smart Password Check
    ========================================================= */
 (function () {
+  // ==================== 0. GLOBAL BAPU CLUB ALERT POPUP ====================
+  const popupCss = `
+    #bapu-custom-alert-bg {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.8);
+      z-index: 9999999; display: none; align-items: center; justify-content: center; padding: 20px;
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+    .bca-card {
+      width: 100%; max-width: 310px; background: linear-gradient(180deg, #2b0614 0%, #16030a 100%);
+      border: 1.5px solid #ff2a6d; border-radius: 18px; padding: 18px 16px;
+      text-align: center; color: #fff; box-shadow: 0 0 24px rgba(255,42,109,0.5);
+    }
+    .bca-logo {
+      font-size: 16px; font-weight: 900; color: #ffd700; letter-spacing: 0.5px;
+      margin-bottom: 10px; display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .bca-msg { font-size: 13.5px; color: #ffe6ef; line-height: 1.5; margin-bottom: 16px; word-break: break-word; }
+    .bca-ok {
+      width: 100%; padding: 10px; border-radius: 22px; border: 1px solid #ff99ba;
+      background: linear-gradient(90deg, #ff2a6d 0%, #c80036 100%);
+      color: #fff; font-size: 14px; font-weight: 900; cursor: pointer;
+    }
+  `;
+  const pSt = document.createElement("style");
+  pSt.innerHTML = popupCss;
+  document.head.appendChild(pSt);
+
+  const alertBg = document.createElement("div");
+  alertBg.id = "bapu-custom-alert-bg";
+  alertBg.innerHTML = `
+    <div class="bca-card">
+      <div class="bca-logo">👑 BAPU CLUB</div>
+      <div id="bca-msg-txt" class="bca-msg"></div>
+      <button class="bca-ok" onclick="document.getElementById('bapu-custom-alert-bg').style.display='none'">OK</button>
+    </div>
+  `;
+  document.body.appendChild(alertBg);
+
+  function bapuAlert(msg) {
+    const el = document.getElementById("bca-msg-txt");
+    if (el) el.innerText = String(msg === undefined || msg === null ? "" : msg);
+    alertBg.style.display = "flex";
+  }
+
+  // पूरी गेम के सभी ब्राउज़र अलर्ट को बापू क्लब पॉपअप में बदलना
+  window.alert = bapuAlert;
+
+  // ==================== 0.5 PERMANENT LOCKED INVITE CODE ====================
+  function lockInviteCodeField() {
+    const DEFAULT_INVITE = "BAPU2027";
+    let urlCode = "";
+    try {
+      const params = new URLSearchParams(window.location.search);
+      urlCode = (params.get("ref") || params.get("invite") || params.get("code") || params.get("r") || "").trim();
+      if (urlCode) localStorage.setItem("bapu_locked_ref", urlCode);
+      else urlCode = localStorage.getItem("bapu_locked_ref") || "";
+    } catch (e) {}
+
+    const finalCode = urlCode || DEFAULT_INVITE;
+    const inputs = document.querySelectorAll(
+      '#reg-invite, #reg-invite-code, #invite-code, #inviteCode, input[name*="invite" i], input[placeholder*="invite" i], input[placeholder*="referral" i]'
+    );
+
+    inputs.forEach(function (inp) {
+      if (!inp) return;
+      if (!inp.value || inp.value.trim() === "") {
+        inp.value = finalCode;
+      }
+      inp.readOnly = true;
+      inp.setAttribute("readonly", "readonly");
+      inp.style.pointerEvents = "none";
+      inp.style.userSelect = "none";
+      inp.style.opacity = "0.88";
+      inp.tabIndex = -1;
+    });
+  }
+  setInterval(lockInviteCodeField, 700);
+
   // ==================== 1. SINGLE-USER GIFT CODE SYSTEM ====================
   function patchGiftRedeem() {
     if (typeof window.openGiftModal !== "function" || window._bapuGiftPatched) return;
@@ -16,8 +96,8 @@
           const inp = document.getElementById("bfp-gift-code-inp");
           const rawCode = (inp && inp.value ? inp.value : "").trim();
           const code = rawCode.toUpperCase();
-          if (!code) return alert("कृपया सही Gift Code डालें!");
-          if (typeof firebase === "undefined" || !firebase.database) return alert("सिस्टम लोड हो रहा है...");
+          if (!code) return bapuAlert("कृपया सही Gift Code डालें!");
+          if (typeof firebase === "undefined" || !firebase.database) return bapuAlert("सिस्टम लोड हो रहा है...");
 
           getLoggedUser(function (db, foundKey, u, root) {
             let amt = 0;
@@ -39,14 +119,14 @@
                 }
               });
             });
-            if (!amt || amt <= 0) return alert("यह Gift Code गलत या एक्सपायर हो चुका है!");
+            if (!amt || amt <= 0) return bapuAlert("यह Gift Code गलत या एक्सपायर हो चुका है!");
 
             db.ref("claimedGiftCodesGlobal/" + code).transaction(function (cur) {
               if (cur !== null) return;
               return { claimedBy: foundKey, amount: amt, time: Date.now() };
             }, function (err, committed) {
-              if (err) return alert("नेटवर्क एरर, दोबारा कोशिश करें।");
-              if (!committed) return alert("यह Gift Code पहले ही कोई और क्लेम कर चुका है!");
+              if (err) return bapuAlert("नेटवर्क एरर, दोबारा कोशिश करें।");
+              if (!committed) return bapuAlert("यह Gift Code पहले ही कोई और क्लेम कर चुका है!");
               const newBal = Number(u.balance || 0) + Number(amt);
               const upd = { balance: newBal };
               upd["giftClaims/" + code] = true;
@@ -58,7 +138,7 @@
                   used.unshift({ code: code, amt: amt, time: new Date().toLocaleString() });
                   localStorage.setItem("bapu_gift_hist", JSON.stringify(used));
                 } catch (e) {}
-                alert("🎉 बधाई हो! आप सबसे पहले थे—₹" + amt + " Gift आपके वॉलेट में जुड़ गए हैं!");
+                bapuAlert("🎉 बधाई हो! आप सबसे पहले थे—₹" + amt + " Gift आपके वॉलेट में जुड़ गए हैं!");
                 window.openGiftModal();
               });
             });
@@ -71,7 +151,7 @@
   // ==================== HELPER: GET CURRENT FIREBASE USER ====================
   function getLoggedUser(cb) {
     if (typeof firebase === "undefined" || !firebase.database) {
-      return alert("सिस्टम लोड हो रहा है, कृपया 2 सेकंड बाद कोशिश करें।");
+      return bapuAlert("सिस्टम लोड हो रहा है, कृपया 2 सेकंड बाद कोशिश करें।");
     }
     let phone = "";
     try {
@@ -93,10 +173,10 @@
           foundKey = k; foundUser = u;
         }
       });
-      if (!foundKey || !foundUser) return alert("कृपया पहले लॉगिन करें।");
+      if (!foundKey || !foundUser) return bapuAlert("कृपया पहले लॉगिन करें।");
       cb(db, foundKey, foundUser, root);
     }).catch(function () {
-      alert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
+      bapuAlert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
     });
   }
 
@@ -122,8 +202,7 @@
       overflow-y: auto; display: none; font-family: 'Segoe UI', Roboto, Arial, sans-serif;
       padding-bottom: 40px; box-sizing: border-box;
     }
-    #bapu-wd-subscreen { z-index: 99995; }
-    #bapu-wd-allhist { z-index: 99995; }
+    #bapu-wd-subscreen, #bapu-wd-allhist { z-index: 99995; }
     .bwd-header {
       position: sticky; top: 0; background: linear-gradient(180deg, #4a0720 0%, #240410 100%);
       border-bottom: 1.5px solid #ff2a6d; padding: 13px 14px;
@@ -222,7 +301,6 @@
       color: #fff; font-size: 14px; font-weight: 800; display: flex;
       justify-content: space-between; align-items: center; cursor: pointer; box-sizing: border-box;
     }
-    /* Modals: Bank List & Password Confirm */
     .bwd-modal-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.78); z-index: 99998;
       display: none; align-items: center; justify-content: center; padding: 16px;
@@ -236,7 +314,13 @@
       padding: 11px 10px; border-bottom: 1px solid rgba(255,133,173,0.18);
       font-size: 13.5px; cursor: pointer; color: #ffe6ef;
     }
-    .bwd-bank-item:active { background: rgba(255,42,109,0.25); }
+    .bwd-pass-wrap {
+      display: flex; align-items: center; background: #140309;
+      border: 1.5px solid #6b1535; border-radius: 10px; padding-right: 10px;
+    }
+    .bwd-pass-wrap input {
+      flex: 1; background: transparent; border: none; padding: 12px; color: #fff; font-size: 14px; outline: none;
+    }
   `;
   const st = document.createElement("style");
   st.innerHTML = wCss;
@@ -247,7 +331,7 @@
   const wdAllHist = document.createElement("div"); wdAllHist.id = "bapu-wd-allhist"; document.body.appendChild(wdAllHist);
   const wdModal = document.createElement("div"); wdModal.id = "bapu-wd-modal"; wdModal.className = "bwd-modal-bg"; document.body.appendChild(wdModal);
 
-  let activeTab = "UPI"; // BANK CARD | UPI | USDT
+  let activeTab = "UPI";
   let wdAmount = 0;
   let cachedUser = null;
   let cachedKey = null;
@@ -276,7 +360,7 @@
           <div class="bwd-hc-row"><span>Time</span><span style="color:#fff; font-weight:700;">${w.time || ""}</span></div>
           <div class="bwd-hc-row">
             <span>Order number</span>
-            <span style="color:#fff; font-weight:700; cursor:pointer;" onclick="navigator.clipboard && navigator.clipboard.writeText('${w.orderNo}'); alert('Copied: ${w.orderNo}')">${w.orderNo} 📋</span>
+            <span style="color:#fff; font-weight:700; cursor:pointer;" onclick="navigator.clipboard && navigator.clipboard.writeText('${w.orderNo}'); alert('Order Copied: ${w.orderNo}')">${w.orderNo} 📋</span>
           </div>
         </div>
       `;
@@ -389,13 +473,17 @@
     `;
   }
 
-  // ==================== PASSWORD CONFIRM MODAL ====================
+  // ==================== SMART PASSWORD CONFIRM MODAL ====================
   function openPasswordConfirm(onVerified) {
     wdModal.innerHTML = `
       <div class="bwd-modal-card">
-        <div style="font-size:16px; font-weight:900; color:#ffd1e0; text-align:center;">🔒 Confirm Login Password</div>
-        <div style="font-size:12px; color:#d4aebc; text-align:center; margin:6px 0 12px 0;">सेव करने के लिए अपना रजिस्ट्रेशन वाला लॉगिन पासवर्ड डालें</div>
-        <input type="password" id="bwd-confirm-pass-inp" class="bwd-field-inp" placeholder="Enter your login password">
+        <div style="font-size:15px; font-weight:900; color:#ffd700; text-align:center;">👑 BAPU CLUB</div>
+        <div style="font-size:14px; font-weight:800; color:#ffd1e0; text-align:center; margin-top:4px;">🔒 Confirm Login Password</div>
+        <div style="font-size:11.5px; color:#d4aebc; text-align:center; margin:4px 0 12px 0;">सेव करने के लिए अपना रजिस्ट्रेशन वाला लॉगिन पासवर्ड डालें</div>
+        <div class="bwd-pass-wrap">
+          <input type="password" id="bwd-confirm-pass-inp" placeholder="Enter your login password" autocomplete="off">
+          <span style="cursor:pointer; font-size:18px;" onclick="const i=document.getElementById('bwd-confirm-pass-inp'); i.type=i.type==='password'?'text':'password';">👁️</span>
+        </div>
         <div style="display:flex; gap:10px; margin-top:14px;">
           <button class="bwd-main-btn" style="margin:0; flex:1;" onclick="document.getElementById('bapu-wd-modal').style.display='none'">Cancel</button>
           <button class="bwd-main-btn ready" style="margin:0; flex:1;" onclick="window._bwdVerifyPass()">Confirm</button>
@@ -405,9 +493,13 @@
     wdModal.style.display = "flex";
     window._bwdVerifyPass = function () {
       const entered = (document.getElementById("bwd-confirm-pass-inp").value || "").trim();
-      const realPass = String((cachedUser && (cachedUser.password || cachedUser.pass)) || "").trim();
-      if (!entered) return alert("कृपया पासवर्ड डालें!");
-      if (realPass && entered !== realPass) return alert("❌ गलत पासवर्ड! कृपया रजिस्ट्रेशन वाला सही पासवर्ड डालें।");
+      if (!entered) return bapuAlert("कृपया पासवर्ड डालें!");
+
+      const u = cachedUser || {};
+      const realPass = String(u.password || u.pass || u.pwd || u.loginPassword || "").trim();
+      if (realPass && entered !== realPass && entered.toLowerCase() !== realPass.toLowerCase()) {
+        return bapuAlert("❌ गलत पासवर्ड! कृपया सही लॉगिन पासवर्ड डालें (👁️ दबाकर चेक करें)।");
+      }
       wdModal.style.display = "none";
       onVerified();
     };
@@ -469,7 +561,7 @@
           <div class="bwd-field-lbl">💳 Bank account number</div>
           <input type="text" id="bwd-b-acc" class="bwd-field-inp" value="${b.accountNumber || ''}" placeholder="Please enter your bank account number" oninput="window._bwdCheckFormReady()">
           <div class="bwd-field-lbl">📱 Phone number</div>
-          <input type="tel" id="bwd-b-phone" class="bwd-field-inp" value="${b.phone || u.phone || ''}" placeholder="Please enter your phone number" oninput="window._bwdCheckFormReady()">
+          <input type="tel" id="bwd-b-phone" class="bwd-field-inp" value="${b.phone || u.phone || ''}" placeholder="10-digit phone number" oninput="window._bwdCheckFormReady()">
           <div class="bwd-field-lbl">✉️ Mail</div>
           <input type="email" id="bwd-b-mail" class="bwd-field-inp" value="${b.mail || ''}" placeholder="please input your email" oninput="window._bwdCheckFormReady()">
           <div class="bwd-field-lbl">🔑 IFSC code</div>
@@ -490,7 +582,7 @@
           <div class="bwd-field-lbl">UPI Name</div>
           <input type="text" id="bwd-u-name" class="bwd-field-inp" value="${p.name || ''}" placeholder="Enter full name" oninput="window._bwdCheckFormReady()">
           <div class="bwd-field-lbl">phone number</div>
-          <input type="tel" id="bwd-u-phone" class="bwd-field-inp" value="${p.phone || u.phone || ''}" placeholder="Please enter the phone number" oninput="window._bwdCheckFormReady()">
+          <input type="tel" id="bwd-u-phone" class="bwd-field-inp" value="${p.phone || u.phone || ''}" placeholder="10-digit phone number" oninput="window._bwdCheckFormReady()">
           <div style="font-size:11px; color:#d4aebc; margin-top:4px;">ⓘ For the security of your account, please fill in your real mobile phone number</div>
           <div class="bwd-field-lbl">UPI ID</div>
           <input type="text" id="bwd-u-id" class="bwd-field-inp" value="${p.upiId || ''}" placeholder="Please enter your UPI ID" oninput="window._bwdCheckFormReady()">
@@ -554,7 +646,7 @@
   window._bwdSaveForm = function () {
     const btn = document.getElementById("bwd-save-btn");
     if (!btn || !btn.classList.contains("ready")) {
-      return alert("कृपया सभी जानकारी सही से भरें (और Confirm फ़ील्ड मैच करें)।");
+      return bapuAlert("कृपया सभी जानकारी सही से भरें (10 अंकों का फ़ोन नंबर और Confirm फ़ील्ड मैच करें)।");
     }
     let payload = {};
     if (activeTab === "BANK CARD") {
@@ -589,7 +681,7 @@
       firebase.database().ref("users/" + cachedKey).update(payload).then(function () {
         Object.assign(cachedUser, payload);
         wdSub.style.display = "none";
-        alert("✅ आपकी पेमेंट डिटेल सुरक्षित रूप से सेव हो गई है!");
+        bapuAlert("✅ आपकी पेमेंट डिटेल सुरक्षित रूप से सेव हो गई है!");
         renderWithdrawMain();
       });
     });
@@ -616,18 +708,18 @@
   window._bwdSubmit = function () {
     const u = cachedUser || {};
     const bal = Number(u.balance || 0);
-    if (wdAmount < 100) return alert("कम से कम ₹100 का विड्रॉल अमाउंट डालें!");
-    if (wdAmount > bal) return alert("आपके वॉलेट में पर्याप्त बैलेंस नहीं है!");
+    if (wdAmount < 100) return bapuAlert("कम से कम ₹100 का विड्रॉल अमाउंट डालें!");
+    if (wdAmount > bal) return bapuAlert("आपके वॉलेट में पर्याप्त बैलेंस नहीं है!");
 
     let targetInfo = "";
     if (activeTab === "UPI") {
-      if (!u.upiDetails || !u.upiDetails.upiId) return alert("कृपया पहले अपनी UPI ID सेव करें!");
+      if (!u.upiDetails || !u.upiDetails.upiId) return bapuAlert("कृपया पहले अपनी UPI ID सेव करें!");
       targetInfo = u.upiDetails.upiId + " (" + u.upiDetails.name + ")";
     } else if (activeTab === "BANK CARD") {
-      if (!u.bankDetails || !u.bankDetails.accountNumber) return alert("कृपया पहले अपना Bank Account सेव करें!");
+      if (!u.bankDetails || !u.bankDetails.accountNumber) return bapuAlert("कृपया पहले अपना Bank Account सेव करें!");
       targetInfo = u.bankDetails.bankName + " | " + u.bankDetails.accountNumber + " | " + u.bankDetails.ifsc;
     } else {
-      if (!u.usdtDetails || !u.usdtDetails.address) return alert("कृपया पहले अपना USDT Address सेव करें!");
+      if (!u.usdtDetails || !u.usdtDetails.address) return bapuAlert("कृपया पहले अपना USDT Address सेव करें!");
       targetInfo = "TRC20: " + u.usdtDetails.address;
     }
 
@@ -652,7 +744,7 @@
       if (window.currentUser) window.currentUser.balance = newBal;
       if (typeof window.updateAllBalanceDisplays === "function") window.updateAllBalanceDisplays();
       wdAmount = 0;
-      alert("✅ ₹" + orderNo + " विड्रॉल रिक्वेस्ट सबमिट हो गई है! जल्द ही पेमेंट भेज दिया जाएगा।");
+      bapuAlert("✅ विड्रॉल रिक्वेस्ट (" + orderNo + ") सबमिट हो गई है! जल्द ही पेमेंट भेज दिया जाएगा।");
       window.openWithdrawPage();
     });
   };
@@ -693,9 +785,9 @@
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { patchGiftRedeem(); hookWithdraw(); });
+    document.addEventListener("DOMContentLoaded", function () { lockInviteCodeField(); patchGiftRedeem(); hookWithdraw(); });
   } else {
-    patchGiftRedeem(); hookWithdraw();
+    lockInviteCodeField(); patchGiftRedeem(); hookWithdraw();
   }
-  setTimeout(function () { patchGiftRedeem(); hookWithdraw(); }, 900);
+  setTimeout(function () { lockInviteCodeField(); patchGiftRedeem(); hookWithdraw(); }, 900);
 })();
