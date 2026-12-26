@@ -134,3 +134,62 @@ html, body, .app-screen, .view-container, #dashboard-page,
   background: radial-gradient(circle at 30% 30%, #ffffff, #ff85ad 45%, #d9003b 100%) !important;
   box-shadow: 0 4px 16px rgba(255, 42, 109, 0.7) !important;
 }
+/* 8. Agency / Promotion Page Cards (Original Rich Look in Red-Pink Theme) */
+.agency-sub-card {
+  background: linear-gradient(180deg, #3b0a1f 0%, #240613 100%) !important;
+  border: 1.5px solid #8c1d45 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(255, 42, 109, 0.25) !important;
+  overflow: hidden !important;
+}
+
+.agency-sub-head {
+  background: rgba(255, 42, 109, 0.22) !important;
+  color: #ffd1e0 !important;
+  border-radius: 10px !important;
+  padding: 6px 8px !important;
+  margin-bottom: 10px !important;
+}
+
+.agency-sub-col.border-l {
+  border-left: 1px solid rgba(255, 133, 173, 0.28) !important;
+}
+
+.agency-comm-pill {
+  background: rgba(36, 4, 16, 0.75) !important;
+  border: 1px solid #ff99ba !important;
+  color: #ffffff !important;
+}
+
+/* Partner rewards, Copy invitation code, Subordinate data, Commission rows */
+.agency-menu-row {
+  background: linear-gradient(135deg, #36091c 0%, #220512 100%) !important;
+  border: 1px solid #7d193d !important;
+  border-radius: 14px !important;
+  box-shadow: 0 3px 12px rgba(217, 0, 59, 0.18) !important;
+  margin-bottom: 10px !important;
+  padding: 14px 14px !important;
+}
+
+.agency-menu-left {
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+
+/* Promotion Data Box at Bottom */
+.agency-promo-data-box {
+  background: linear-gradient(180deg, #36091c 0%, #210511 100%) !important;
+  border: 1.5px solid #8c1d45 !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 16px rgba(255, 42, 109, 0.22) !important;
+}
+
+.agency-pd-title {
+  color: #ff99ba !important;
+}
+
+.agency-pd-item {
+  background: rgba(255, 42, 109, 0.14) !important;
+  border: 1px solid rgba(255, 133, 173, 0.25) !important;
+  border-radius: 12px !important;
+}
