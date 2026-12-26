@@ -1,0 +1,136 @@
+/* =========================================================
+   BAPU CLUB - RED & PINK PRO THEME (theme-pro.css)
+   Matched to index.html exact classes + Curved Original Look
+   ========================================================= */
+
+:root {
+  --bp-bg: #140309;
+  --bp-card: #240712;
+  --bp-border: #7a183b;
+  --bp-pink: #ff2a6d;
+  --bp-red: #d9003b;
+  --bp-light-pink: #ff85ad;
+  --bp-grad: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%);
+  --bp-grad-soft: linear-gradient(135deg, #3d091e 0%, #1d040e 100%);
+}
+
+/* 1. Main App Background */
+html, body, .app-screen, .view-container, #dashboard-page,
+#activity-page-view, #promotion-page-view, #wallet-page-view, #account-page-view {
+  background-color: var(--bp-bg) !important;
+  color: #ffffff !important;
+}
+
+/* 2. Top Navbar (Curved Original Wings + Clear Logo, Balance, Download & Admin) */
+.top-navbar {
+  background: linear-gradient(180deg, #520723 0%, #240410 100%) !important;
+  border-bottom: 2px solid var(--bp-pink) !important;
+  border-radius: 0 0 22px 22px !important;
+  box-shadow: 0 4px 18px rgba(255, 42, 109, 0.42) !important;
+  padding: 6px 8px !important;
+}
+
+.top-balance-box {
+  background: var(--bp-grad) !important;
+  border: 1.5px solid #ff99ba !important;
+  border-radius: 24px !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 12px rgba(255, 42, 109, 0.55) !important;
+}
+
+.top-add-btn {
+  background: #ffffff !important;
+  color: #d9003b !important;
+  font-weight: 900 !important;
+}
+
+.brand-logo-img {
+  filter: hue-rotate(305deg) saturate(1.6) brightness(1.15) drop-shadow(0 0 8px rgba(255, 42, 109, 0.75)) !important;
+}
+
+.download-top-btn, .admin-direct-btn {
+  background: var(--bp-grad) !important;
+  border: 1.5px solid #ff99ba !important;
+  color: #ffffff !important;
+  border-radius: 18px !important;
+  box-shadow: 0 0 10px rgba(255, 42, 109, 0.5) !important;
+}
+
+/* 3. Banner Slider, Notice Bar & Daily Attendance Card */
+.bapu-slider-box {
+  border: 1.5px solid var(--bp-pink) !important;
+  box-shadow: 0 4px 18px rgba(255, 42, 109, 0.35) !important;
+  background: #1a050c !important;
+}
+
+.bapu-slider-counter {
+  color: #ff99ba !important;
+  border-color: var(--bp-pink) !important;
+}
+
+.notice-ticker-box, .daily-bonus-card, .live-winners-box {
+  background: var(--bp-grad-soft) !important;
+  border: 1px solid var(--bp-border) !important;
+  border-radius: 16px !important;
+  box-shadow: 0 4px 14px rgba(217, 0, 59, 0.2) !important;
+}
+
+.daily-bonus-card button {
+  background: var(--bp-grad) !important;
+  border: 1px solid #ff99ba !important;
+  border-radius: 18px !important;
+  box-shadow: 0 0 10px rgba(255, 42, 109, 0.55) !important;
+}
+
+/* 4. Original Curved Section Headers (Popular Games / More Trending) */
+.section-title-label {
+  background: linear-gradient(90deg, rgba(255, 42, 109, 0.38) 0%, rgba(42, 8, 22, 0.9) 60%, transparent 100%) !important;
+  border-left: 4px solid var(--bp-pink) !important;
+  border-radius: 20px 8px 8px 20px !important;
+  padding: 6px 14px !important;
+  color: #ffd6e5 !important;
+  font-weight: 900 !important;
+  margin: 12px 0 10px 0 !important;
+}
+
+/* 5. Game Cards Border */
+.game-card-styled {
+  border: 1.5px solid var(--bp-border) !important;
+  box-shadow: 0 4px 12px rgba(255, 42, 109, 0.22) !important;
+}
+
+/* 6. Original Curved Bottom Navigation Bar + Glowing Promotion Orb */
+.bottom-nav-bar {
+  background: linear-gradient(180deg, #520723 0%, #240410 100%) !important;
+  border-top: 2px solid var(--bp-pink) !important;
+  border-radius: 24px 24px 0 0 !important;
+  box-shadow: 0 -6px 22px rgba(255, 42, 109, 0.45) !important;
+}
+
+.nav-item.active .nav-label {
+  color: #ff7aa2 !important;
+  font-weight: 800 !important;
+}
+
+.nav-center-orb {
+  background: radial-gradient(circle at 30% 30%, #ff6b9d, #d9003b) !important;
+  border: 3px solid #ffb3cc !important;
+  box-shadow: 0 0 22px rgba(255, 42, 109, 0.9) !important;
+}
+
+/* 7. Promotion, Activity & Buttons Matching Red-Pink */
+.agency-top-banner, .act-hero-bonus-card, .wallet-hero-card, .acc-profile-top-card, .bfp-banner, .brc-hero {
+  background: linear-gradient(135deg, #ff2a6d 0%, #8f002b 100%) !important;
+}
+
+.agency-qr-cta-btn, .bapu-refer-claim-btn, .bfp-btn-gold, .brc-claim-action, .btn-gradient-blue, .wallet-transfer-btn {
+  background: var(--bp-grad) !important;
+  color: #ffffff !important;
+  border: 1px solid #ff99ba !important;
+  box-shadow: 0 4px 14px rgba(255, 42, 109, 0.45) !important;
+}
+
+.bapu-global-robot-btn {
+  background: radial-gradient(circle at 30% 30%, #ffffff, #ff85ad 45%, #d9003b 100%) !important;
+  box-shadow: 0 4px 16px rgba(255, 42, 109, 0.7) !important;
+}
