@@ -1,5 +1,5 @@
 (function () {
-  // 1. फुल-स्क्रीन ओरिजिनल पेजों का CSS (बापू क्लब: काला + गोल्डन/केसरी थीम)
+  // 1. फुल-स्क्रीन ओरिजिनल पेजों का CSS (बापू क्लब)
   const css = `
     #bapu-fullpage-overlay {
       position: fixed;
@@ -287,7 +287,7 @@
         alert("कृपया पहले लॉगिन करें।");
         return;
       }
-      callback(db.ref("users/" + foundKey), foundUser, foundKey);
+      callback(db.ref("users/" + foundKey), foundUser, foundKey, all);
     }).catch(function () {
       alert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
     });
@@ -414,59 +414,123 @@
     });
   };
 
-  // ==================== 3. INVITATION BONUS ====================
+  // ==================== 3. INVITATION BONUS (REAL FIREBASE TRACKING & WALLET CLAIM) ====================
   window.openPartnerRewardsModal = function () {
     const tiers = [
-      { id: 1, inv: 1, dep: "₹300.00", reward: "₹38.00" },
-      { id: 2, inv: 3, dep: "₹300.00", reward: "₹158.00" },
-      { id: 3, inv: 10, dep: "₹300.00", reward: "₹555.00" },
-      { id: 4, inv: 30, dep: "₹500.00", reward: "₹1,555.00" },
-      { id: 5, inv: 70, dep: "₹500.00", reward: "₹3,555.00" },
-      { id: 6, inv: 200, dep: "₹800.00", reward: "₹10,555.00" },
-      { id: 11, inv: 2000, dep: "₹1,200.00", reward: "₹118,000.00" },
-      { id: 12, inv: 5000, dep: "₹1,200.00", reward: "₹300,000.00" }
+      { id: 1, inv: 1, minDep: 300, reward: 38 },
+      { id: 2, inv: 3, minDep: 300, reward: 158 },
+      { id: 3, inv: 10, minDep: 300, reward: 555 },
+      { id: 4, inv: 30, minDep: 500, reward: 1555 },
+      { id: 5, inv: 70, minDep: 500, reward: 3555 },
+      { id: 6, inv: 200, minDep: 800, reward: 10555 },
+      { id: 11, inv: 2000, minDep: 1200, reward: 118000 },
+      { id: 12, inv: 5000, minDep: 1200, reward: 300000 }
     ];
-    openFullPage(`
-      <div class="bfp-header">
-        <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
-        <span class="bfp-title">Invitation bonus</span>
-        <span style="width:24px;"></span>
-      </div>
-      <div class="bfp-banner">
-        <h2>Invite friends and deposit</h2>
-        <p>Both parties can receive rewards. Invite friends to register and recharge to receive rewards.</p>
-        <p style="font-weight:900; color:#ffd700; margin-top:6px;">2026-03-24 - 2099-01-01</p>
-      </div>
-      <div class="bfp-container">
-        <div class="bfp-two-grid">
-          <div class="bfp-mini-box" onclick="alert('Invite friends with your referral link. When they deposit the required amount, your bonus unlocks automatically!')">
-            <div style="font-size:24px;">📘</div>
-            <div style="font-size:12px; margin-top:6px; color:#ffd700;">Invitation reward rules</div>
-          </div>
-          <div class="bfp-mini-box" onclick="openBonusDetailsModal()">
-            <div style="font-size:24px;">📋</div>
-            <div style="font-size:12px; margin-top:6px; color:#ffd700;">Invitation record</div>
-          </div>
+
+    getCurrentUser(function (userRef, u, myKey, allUsers) {
+      const inviteCodeEl = document.getElementById("promo-my-invite-code");
+      let uiInviteCode = inviteCodeEl ? inviteCodeEl.innerText.trim() : "";
+      if (uiInviteCode === "LOADING...") uiInviteCode = "";
+
+      const myCodes = [
+        String(u.inviteCode || ""),
+        String(u.myInviteCode || ""),
+        String(u.uid || ""),
+        String(uiInviteCode || ""),
+        String(myKey || "")
+      ].filter(Boolean);
+
+      const directMembers = [];
+      Object.keys(allUsers || {}).forEach(function (k) {
+        if (k === myKey) return;
+        const m = allUsers[k] || {};
+        const refBy = String(
+          m.referredBy || m.refBy || m.invitedBy || m.referrer ||
+          m.inviteCodeUsed || m.inviteBy || m.parent || m.upline ||
+          m.referred_by || m.sponsor || ""
+        ).trim();
+        if (refBy && myCodes.indexOf(refBy) !== -1) {
+          directMembers.push({
+            key: k,
+            depAmt: Number(m.totalDeposit || m.depositAmount || 0)
+          });
+        }
+      });
+
+      const uiRegEl = document.getElementById("direct-reg-count");
+      const uiRegCount = uiRegEl ? (parseInt((uiRegEl.innerText || "0").replace(/[^0-9]/g, ""), 10) || 0) : 0;
+      const totalInvitees = Math.max(directMembers.length, uiRegCount);
+      const claimedMap = u.partnerRewardsClaimed || {};
+
+      openFullPage(`
+        <div class="bfp-header">
+          <span class="bfp-back" onclick="closeBapuFullPage()">❮</span>
+          <span class="bfp-title">Invitation bonus</span>
+          <span style="width:24px;"></span>
         </div>
-        ${tiers.map(t => `
-          <div class="bfp-card">
-            <div class="bfp-pill-row">
-              <span class="bfp-tag green">Bonus ${t.id}</span>
-              <span style="color:#ffd700; font-weight:900; font-size:15px;">${t.reward}</span>
+        <div class="bfp-banner">
+          <h2>Invite friends and deposit</h2>
+          <p>Both parties can receive rewards. Invite friends to register and recharge to receive rewards.</p>
+          <p style="font-weight:900; color:#ffd700; margin-top:6px;">2026-03-24 - 2099-01-01</p>
+        </div>
+        <div class="bfp-container">
+          <div class="bfp-two-grid">
+            <div class="bfp-mini-box" onclick="alert('अपनी Invitation Link से दोस्तों को जोड़ें। जब वे तय डिपॉज़िट पूरा करेंगे, तो यहीं से Claim बटन खुल जाएगा और पैसे सीधे वॉलेट में जुड़ेंगे!')">
+              <div style="font-size:24px;">📘</div>
+              <div style="font-size:12px; margin-top:6px; color:#ffd700;">Invitation reward rules</div>
             </div>
-            <div class="bfp-desc-box" style="margin:6px 0;">
-              <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>Number of invitees</span><b>${t.inv}</b></div>
-              <div style="display:flex; justify-content:space-between;"><span>Recharge per people</span><b style="color:#ff9900;">${t.dep}</b></div>
+            <div class="bfp-mini-box" onclick="openBonusDetailsModal()">
+              <div style="font-size:24px;">📋</div>
+              <div style="font-size:12px; margin-top:6px; color:#ffd700;">Invitation record</div>
             </div>
-            <div class="bfp-two-grid" style="margin:10px 0;">
-              <div style="text-align:center;"><div style="color:#ffd700; font-weight:900;">0 / ${t.inv}</div><div style="font-size:11px; color:#888;">Number of invitees</div></div>
-              <div style="text-align:center;"><div style="color:#ff5252; font-weight:900;">0 / ${t.inv}</div><div style="font-size:11px; color:#888;">Deposit number</div></div>
-            </div>
-            <button class="bfp-btn-grey" onclick="alert('Invite ${t.inv} friends with ${t.dep} deposit to unlock ${t.reward}!')">Unfinished</button>
           </div>
-        `).join("")}
-      </div>
-    `);
+          ${tiers.map(t => {
+            const depCount = directMembers.filter(m => m.depAmt >= t.minDep).length;
+            const showInv = Math.min(totalInvitees, t.inv);
+            const showDep = Math.min(depCount, t.inv);
+            const isClaimed = !!claimedMap["b_" + t.id];
+            const isReady = totalInvitees >= t.inv && depCount >= t.inv;
+
+            const btnHtml = isClaimed
+              ? `<button class="bfp-btn-grey" disabled>Received ✓</button>`
+              : (isReady
+                ? `<button class="bfp-btn-gold" onclick="window._claimPartnerBonus(${t.id}, ${t.reward}, ${t.inv}, ${t.minDep})">Claim ₹${t.reward.toLocaleString('en-IN')}.00</button>`
+                : `<button class="bfp-btn-grey" onclick="alert('₹${t.reward.toLocaleString('en-IN')} पाने के लिए ${t.inv} दोस्त और हर दोस्त का कम से कम ₹${t.minDep} डिपॉज़िट ज़रूरी है। अभी: ${showInv}/${t.inv} दोस्त, ${showDep}/${t.inv} डिपॉज़िट।')">Unfinished</button>`);
+
+            return `
+              <div class="bfp-card">
+                <div class="bfp-pill-row">
+                  <span class="bfp-tag green">Bonus ${t.id}</span>
+                  <span style="color:#ffd700; font-weight:900; font-size:15px;">₹${t.reward.toLocaleString('en-IN')}.00</span>
+                </div>
+                <div class="bfp-desc-box" style="margin:6px 0;">
+                  <div style="display:flex; justify-content:space-between; margin-bottom:6px;"><span>Number of invitees</span><b>${t.inv}</b></div>
+                  <div style="display:flex; justify-content:space-between;"><span>Recharge per people</span><b style="color:#ff9900;">₹${t.minDep.toLocaleString('en-IN')}.00</b></div>
+                </div>
+                <div class="bfp-two-grid" style="margin:10px 0;">
+                  <div style="text-align:center;"><div style="color:${showInv >= t.inv ? '#00e676' : '#ffd700'}; font-weight:900;">${showInv} / ${t.inv}</div><div style="font-size:11px; color:#888;">Number of invitees</div></div>
+                  <div style="text-align:center;"><div style="color:${showDep >= t.inv ? '#00e676' : '#ff5252'}; font-weight:900;">${showDep} / ${t.inv}</div><div style="font-size:11px; color:#888;">Deposit number</div></div>
+                </div>
+                ${btnHtml}
+              </div>
+            `;
+          }).join("")}
+        </div>
+      `);
+
+      window._claimPartnerBonus = function (tierId, rewardAmt, reqInv, reqDep) {
+        if (claimedMap["b_" + tierId]) return alert("आप यह Bonus पहले ही क्लेम कर चुके हैं।");
+        const depCount = directMembers.filter(m => m.depAmt >= reqDep).length;
+        if (totalInvitees < reqInv || depCount < reqInv) {
+          return alert("इस बोनस के लिए " + reqInv + " दोस्त और हर दोस्त का कम से कम ₹" + reqDep + " डिपॉज़िट ज़रूरी है।");
+        }
+        const upd = {};
+        upd["partnerRewardsClaimed/b_" + tierId] = true;
+        creditUserWallet(userRef, u, rewardAmt, upd, "Invitation Bonus " + tierId).then(function () {
+          window.openPartnerRewardsModal();
+        });
+      };
+    });
   };
 
   // ==================== 4. BETTING REBATE (REAL 0.1%) ====================
