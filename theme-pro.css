@@ -1,6 +1,6 @@
 /* =========================================================
    BAPU CLUB - RED & PINK PRO THEME (theme-pro.css)
-   Matched to index.html exact classes + Curved Original Look
+   Matched to index.html exact IDs (#color-game-page)
    ========================================================= */
 
 :root {
@@ -14,14 +14,44 @@
   --bp-grad-soft: linear-gradient(135deg, #3d091e 0%, #1d040e 100%);
 }
 
+/* 0. Bahar ki Pink Border Khatam + 100% Smooth Scroll Unlock */
+html, body {
+  background-color: var(--bp-bg) !important;
+  color: #ffffff !important;
+  height: auto !important;
+  min-height: 100% !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
+  border: none !important;
+  box-shadow: none !important;
+}
+
+.app-screen {
+  background-color: var(--bp-bg) !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  height: auto !important;
+  max-height: none !important;
+  min-height: 100vh !important;
+  overflow: visible !important;
+}
+
+.view-container {
+  background-color: var(--bp-bg) !important;
+  height: auto !important;
+  max-height: none !important;
+  overflow: visible !important;
+}
+
 /* 1. Main App Background */
-html, body, .app-screen, .view-container, #dashboard-page,
-#activity-page-view, #promotion-page-view, #wallet-page-view, #account-page-view {
+#dashboard-page, #activity-page-view, #promotion-page-view, #wallet-page-view, #account-page-view {
   background-color: var(--bp-bg) !important;
   color: #ffffff !important;
 }
 
-/* 2. Top Navbar (Curved Original Wings + Clear Logo, Balance, Download & Admin) */
+/* 2. Top Navbar */
 .top-navbar {
   background: linear-gradient(180deg, #520723 0%, #240410 100%) !important;
   border-bottom: 2px solid var(--bp-pink) !important;
@@ -82,7 +112,7 @@ html, body, .app-screen, .view-container, #dashboard-page,
   box-shadow: 0 0 10px rgba(255, 42, 109, 0.55) !important;
 }
 
-/* 4. Original Curved Section Headers (Popular Games / More Trending) */
+/* 4. Section Headers */
 .section-title-label {
   background: linear-gradient(90deg, rgba(255, 42, 109, 0.38) 0%, rgba(42, 8, 22, 0.9) 60%, transparent 100%) !important;
   border-left: 4px solid var(--bp-pink) !important;
@@ -99,7 +129,7 @@ html, body, .app-screen, .view-container, #dashboard-page,
   box-shadow: 0 4px 12px rgba(255, 42, 109, 0.22) !important;
 }
 
-/* 6. Original Curved Bottom Navigation Bar + Glowing Promotion Orb */
+/* 6. Bottom Navigation Bar */
 .bottom-nav-bar {
   background: linear-gradient(180deg, #520723 0%, #240410 100%) !important;
   border-top: 2px solid var(--bp-pink) !important;
@@ -118,7 +148,7 @@ html, body, .app-screen, .view-container, #dashboard-page,
   box-shadow: 0 0 22px rgba(255, 42, 109, 0.9) !important;
 }
 
-/* 7. Promotion, Activity & Buttons Matching Red-Pink */
+/* 7. Promotion, Activity & Buttons */
 .agency-top-banner, .act-hero-bonus-card, .wallet-hero-card, .acc-profile-top-card, .bfp-banner, .brc-hero {
   background: linear-gradient(135deg, #ff2a6d 0%, #8f002b 100%) !important;
 }
@@ -134,7 +164,8 @@ html, body, .app-screen, .view-container, #dashboard-page,
   background: radial-gradient(circle at 30% 30%, #ffffff, #ff85ad 45%, #d9003b 100%) !important;
   box-shadow: 0 4px 16px rgba(255, 42, 109, 0.7) !important;
 }
-/* 8. Agency / Promotion Page Cards (Original Rich Look in Red-Pink Theme) */
+
+/* 8. Agency / Promotion Page Cards */
 .agency-sub-card {
   background: linear-gradient(180deg, #3b0a1f 0%, #240613 100%) !important;
   border: 1.5px solid #8c1d45 !important;
@@ -161,7 +192,6 @@ html, body, .app-screen, .view-container, #dashboard-page,
   color: #ffffff !important;
 }
 
-/* Partner rewards, Copy invitation code, Subordinate data, Commission rows */
 .agency-menu-row {
   background: linear-gradient(135deg, #36091c 0%, #220512 100%) !important;
   border: 1px solid #7d193d !important;
@@ -176,7 +206,6 @@ html, body, .app-screen, .view-container, #dashboard-page,
   font-weight: 700 !important;
 }
 
-/* Promotion Data Box at Bottom */
 .agency-promo-data-box {
   background: linear-gradient(180deg, #36091c 0%, #210511 100%) !important;
   border: 1.5px solid #8c1d45 !important;
@@ -193,102 +222,121 @@ html, body, .app-screen, .view-container, #dashboard-page,
   border: 1px solid rgba(255, 133, 173, 0.25) !important;
   border-radius: 12px !important;
 }
+
 /* =========================================================
-   BAPU CLUB - WINGO ORIGINAL LAYOUT (RED-PINK PRO THEME)
+   9. WINGO EXACT ORIGINAL LAYOUT (#color-game-page)
    ========================================================= */
-#wingo-screen, #wingo-page, .wingo-page, .wingo-container, #game-wingo {
+#color-game-page {
   background: linear-gradient(180deg, #2b0614 0%, #16030a 100%) !important;
+  height: auto !important;
+  max-height: none !important;
   min-height: 100vh !important;
-  padding-bottom: 18px !important;
+  overflow: visible !important;
+  padding-bottom: 20px !important;
   margin-bottom: 0 !important;
-  overflow-x: hidden !important;
+  border: none !important;
 }
 
-/* नीचे का फालतू खाली गैप हटाना */
-#wingo-screen::after, #wingo-page::after, .wingo-page::after {
-  display: none !important;
-  height: 0 !important;
-}
-
-/* ऊपर का Wallet Balance बॉक्स (Red + Pink Mix) */
-#wingo-screen .wallet-card,
-#wingo-screen .wingo-balance-card,
-#wingo-page .wallet-card,
-.wingo-wallet-box {
+/* Wallet Balance Card */
+#color-game-page .wingo-bal-card {
   background: linear-gradient(135deg, #ff2a6d 0%, #c80036 55%, #6b0020 100%) !important;
-  border: 1.5px solid #ff85ad !important;
+  border: 1px solid #ff85ad !important;
   border-radius: 16px !important;
-  box-shadow: 0 6px 20px rgba(255, 42, 109, 0.35) !important;
+  box-shadow: 0 6px 18px rgba(255, 42, 109, 0.32) !important;
 }
 
-/* WinGo 30sec / 1 Min / 3 Min / 5 Min टैब्स */
-.wingo-tabs, .time-tabs, .game-time-tabs {
+/* WinGo 30sec / 1 Min / 3 Min / 5 Min Tabs */
+#color-game-page .time-tabs-grid {
   background: #240712 !important;
   border: 1px solid #6b1535 !important;
   border-radius: 14px !important;
 }
-.wingo-tab.active, .time-tab.active, .game-time-tab.active {
+#color-game-page .time-tab.active {
   background: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%) !important;
   color: #ffffff !important;
   border: 1px solid #ff99ba !important;
-  box-shadow: 0 4px 14px rgba(255, 42, 109, 0.45) !important;
+  box-shadow: 0 4px 12px rgba(255, 42, 109, 0.45) !important;
 }
 
-/* How to play और Time Remaining वाला कार्ड */
-.wingo-timer-card, .timer-box, .wingo-info-card {
-  background: linear-gradient(135deg, #ff2a6d 0%, #b80032 60%, #5c001c 100%) !important;
-  border: 1px solid #ff85ad !important;
-  border-radius: 14px !important;
+/* Split Ticket Timer Banner */
+#color-game-page .timer-banner {
+  background: linear-gradient(135deg, #ff3b7a 0%, #c80036 55%, #7a0024 100%) !important;
+  border: 1px solid #ff99ba !important;
+  border-radius: 16px !important;
   color: #ffffff !important;
 }
-.wingo-timer-card .how-to-play-btn, .how-to-play {
-  background: rgba(255, 255, 255, 0.18) !important;
+#color-game-page .how-to-play-pill {
+  background: rgba(255, 255, 255, 0.16) !important;
   border: 1px solid #ffd1e0 !important;
   color: #ffffff !important;
 }
 
-/* Game History / Chart / My History टैब्स */
-.history-tabs, .wingo-history-tabs {
+/* Betting Box (Countdown Position Anchor) */
+#betting-controls-area {
+  position: relative !important;
+}
+
+/* Game History / Chart / My History Tabs */
+#color-game-page .his-tab-bar {
   background: #240712 !important;
   border: 1px solid #5e1430 !important;
   border-radius: 12px !important;
   padding: 4px !important;
 }
-.history-tab.active, .wingo-history-tab.active {
+#color-game-page .his-tab {
+  background: transparent !important;
+  color: #d4aebc !important;
+  border: none !important;
+}
+#color-game-page .his-tab.active {
   background: linear-gradient(90deg, #ff2a6d 0%, #c80036 100%) !important;
   color: #ffffff !important;
   border-radius: 10px !important;
-  box-shadow: 0 3px 10px rgba(255, 42, 109, 0.4) !important;
+  box-shadow: 0 3px 10px rgba(255, 42, 109, 0.45) !important;
 }
 
-/* हिस्ट्री टेबल और कार्ड्स */
-.history-table, #wingo-history-table, .wingo-table {
+/* Game History Table */
+#view-game-his .table-view {
   background: #220611 !important;
   border: 1px solid #6b1535 !important;
   border-radius: 14px !important;
   overflow: hidden !important;
 }
-.history-table th, #wingo-history-table th, .wingo-table th {
-  background: linear-gradient(90deg, #5e0b29 0%, #3d061b 100%) !important;
+#view-game-his .table-view thead th {
+  background: linear-gradient(90deg, #7a0d34 0%, #4d0720 100%) !important;
   color: #ffd1e0 !important;
   padding: 11px 6px !important;
 }
-.history-table td, #wingo-history-table td, .wingo-table td {
+#view-game-his .table-view tbody td {
   border-bottom: 1px solid rgba(255, 133, 173, 0.14) !important;
   padding: 10px 6px !important;
 }
 
-/* नीचे का पेजिनेशन (< 1/50 >) */
-.pagination, .wingo-pagination, .history-pagination {
+/* My History Full Box (Khali hone par bhi bada page dikhega) */
+#view-my-his .my-his-wrapper {
+  background: #220611 !important;
+  border: 1px solid #6b1535 !important;
+  border-radius: 14px !important;
+  min-height: 300px !important;
+  padding-bottom: 14px !important;
+}
+#view-my-his .my-his-detail-pill {
+  background: linear-gradient(90deg, #ff2a6d 0%, #c80036 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+}
+
+/* Niche ka Full-Width Pagination Bar (< 1/50 >) */
+#color-game-page .pagination-bar {
   background: #220611 !important;
   border: 1px solid #6b1535 !important;
   border-radius: 12px !important;
-  padding: 10px !important;
-  margin: 10px 0 6px 0 !important;
+  padding: 10px 14px !important;
+  margin: 10px 0 4px 0 !important;
 }
-.pagination button, .wingo-pagination button, .history-pagination button {
+#color-game-page .pagination-bar .page-btn {
   background: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%) !important;
   color: #ffffff !important;
-  border: 1px solid #ff99ba !important;
+  border: none !important;
   border-radius: 8px !important;
 }
