@@ -1,18 +1,17 @@
 /* =========================================================
-   BAPU CLUB - WINGO V4 (100% OLD SOUND MUTE + FULL 00 SOUND + SCROLL FIX)
+   BAPU CLUB - WINGO V5 (SCROLL UNLOCKED + SOUND ONLY INSIDE WINGO)
    ========================================================= */
 (function () {
   const MAX_ROWS_PER_PAGE = 8;
   const FIFTEEN_MIN_MS = 15 * 60 * 1000;
   let isWingoPageOpen = false;
 
-  // 1. नया countdown.mp3 ऑडियो सेटअप + WinGo पर पुराना साउंड 100% बंद
+  // 1. नया countdown.mp3 ऑडियो सेटअप + WinGo में पुराना साउंड 100% बंद
   const cdAudio = new Audio("countdown.mp3");
   cdAudio.preload = "auto";
   cdAudio._isBapuNewSound = true;
   let cdAudioPlayedForRound = false;
 
-  // WinGo पेज खुले होने पर गेम का कोई भी पुराना ऑडियो न बजने देना
   const origAudioPlay = HTMLMediaElement.prototype.play;
   HTMLMediaElement.prototype.play = function () {
     if (isWingoPageOpen && !this._isBapuNewSound) {
@@ -22,7 +21,6 @@
     return origAudioPlay.apply(this, arguments);
   };
 
-  // WinGo पेज खुले होने पर गेम का पुराना Web Audio ("टूट" बीप) 100% म्यूट
   const AC = window.AudioContext || window.webkitAudioContext;
   if (AC && AC.prototype && AC.prototype.createOscillator) {
     const origOsc = AC.prototype.createOscillator;
@@ -48,31 +46,18 @@
   document.addEventListener("touchstart", unlockAudio, { once: true });
   document.addEventListener("click", unlockAudio, { once: true });
 
-  // 2. CSS: स्क्रॉलिंग 100% अनलॉक + बाहर की बॉर्डर खत्म + बॉक्स के अंदर काउंटडाउन
+  // 2. CSS: स्क्रॉलिंग को बिना तोड़े लाल-गुलाबी थीम + बॉक्स के अंदर काउंटडाउन
   const wgCss = `
-    html, body {
-      overflow-y: auto !important;
-      overflow-x: hidden !important;
-      height: auto !important;
-      max-height: none !important;
-      -webkit-overflow-scrolling: touch !important;
-      border: none !important;
-      box-shadow: none !important;
-      padding-bottom: 0 !important;
-    }
-    .bwg-redpink-page {
+    .bwg-redpink-bg {
       background: linear-gradient(180deg, #2b0614 0%, #16030a 100%) !important;
       border: none !important;
-      outline: none !important;
       box-shadow: none !important;
-      border-radius: 0 !important;
+    }
+    .bwg-scroll-unlock {
       overflow-y: auto !important;
       overflow-x: hidden !important;
-      height: auto !important;
-      max-height: none !important;
-      min-height: 100vh !important;
       -webkit-overflow-scrolling: touch !important;
-      padding-bottom: 30px !important;
+      touch-action: pan-y !important;
     }
     .bwg-bal-card {
       background: linear-gradient(135deg, #ff2a6d 0%, #c80036 55%, #6b0020 100%) !important;
@@ -126,7 +111,6 @@
       -webkit-background-clip: text; -webkit-text-fill-color: transparent;
       font-weight: 900 !important; font-size: 19px !important;
     }
-
     #bwg-box-countdown {
       position: absolute !important;
       inset: 0 !important;
@@ -176,7 +160,49 @@
     return best;
   }
 
+  function unlockScrollForElement(el) {
+    let cur = el;
+    while (cur && cur !== document.documentElement) {
+      const cs = window.getComputedStyle(cur);
+      if (cs.position === "fixed" || cs.overflowY === "hidden" || cs.overflow === "hidden") {
+        cur.classList.add("bwg-scroll-unlock");
+        if (cs.position === "fixed") {
+          cur.style.height = "100%";
+          cur.style.maxHeight = "100vh";
+        }
+      }
+      cur = cur.parentElement;
+    }
+  }
+
   function enforceWingoProAll() {
+    const betPanel = findBettingPanel();
+
+    // असली चेक: क्या WinGo गेम सच में स्क्रीन पर खुली हुई है?
+    const rect = betPanel ? betPanel.getBoundingClientRect() : null;
+    const isWingoVisible = Boolean(
+      betPanel &&
+      betPanel.offsetParent !== null &&
+      rect && rect.height > 50 &&
+      !document.hidden
+    );
+    isWingoPageOpen = isWingoVisible;
+
+    // अगर WinGo गेम से बाहर हैं तो साउंड और काउंटडाउन तुरंत बंद करें
+    if (!isWingoVisible) {
+      cdBox.style.display = "none";
+      if (!cdAudio.paused || cdAudioPlayedForRound) {
+        cdAudio.pause();
+        cdAudio.currentTime = 0;
+        cdAudioPlayedForRound = false;
+      }
+      return;
+    }
+
+    // स्क्रॉलिंग अनलॉक करें
+    unlockScrollForElement(betPanel);
+
+    // 8 एंट्री प्रति पेज दिखाना
     const tables = document.querySelectorAll('#wingo-history-body, #game-history-body, .history-table tbody, #my-history-list, .my-history-list');
     tables.forEach(function (tbody) {
       if (!tbody) return;
@@ -187,7 +213,6 @@
     });
 
     const allEls = document.querySelectorAll("div, section, button, span, th, td, tr, table");
-    let wingoRoot = null;
     let foundTimerSec = -1;
 
     allEls.forEach(function (el) {
@@ -209,7 +234,7 @@
 
       if (txt.includes("Wallet balance") && txt.includes("Withdraw") && txt.includes("Deposit")) {
         el.classList.add("bwg-bal-card");
-        if (el.parentElement) wingoRoot = el.parentElement;
+        if (el.parentElement) el.parentElement.classList.add("bwg-redpink-bg");
       }
 
       if (txt.includes("How to play") && txt.includes("Time remaining")) {
@@ -248,18 +273,15 @@
       }
     });
 
-    const betPanel = findBettingPanel();
-    if (betPanel && cdBox.parentElement !== betPanel) {
+    // बेटिंग बॉक्स के अंदर ही 0 5 काउंटडाउन लगाना
+    if (cdBox.parentElement !== betPanel) {
       if (window.getComputedStyle(betPanel).position === "static") {
         betPanel.style.position = "relative";
       }
       betPanel.appendChild(cdBox);
     }
 
-    const isWingoVisible = Boolean(wingoRoot && window.getComputedStyle(wingoRoot).display !== "none" && betPanel);
-    isWingoPageOpen = isWingoVisible;
-
-    if (isWingoVisible && foundTimerSec >= 1 && foundTimerSec <= 5) {
+    if (foundTimerSec >= 1 && foundTimerSec <= 5) {
       const secEl = document.getElementById("bwg-cd-sec");
       if (secEl) secEl.innerText = String(foundTimerSec);
       cdBox.style.display = "flex";
@@ -270,16 +292,8 @@
       }
     } else {
       cdBox.style.display = "none";
-      // 00 सेकंड पर साउंड को बीच में नहीं रोकना है—अगला राउंड (> 5) शुरू होने पर ही रीसेट होगा
-      if (foundTimerSec > 5 || !isWingoVisible) {
+      if (foundTimerSec > 5) {
         cdAudioPlayedForRound = false;
-      }
-    }
-
-    if (wingoRoot) {
-      wingoRoot.classList.add("bwg-redpink-page");
-      if (wingoRoot.parentElement && wingoRoot.parentElement !== document.body) {
-        wingoRoot.parentElement.classList.add("bwg-redpink-page");
       }
     }
   }
