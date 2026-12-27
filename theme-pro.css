@@ -193,3 +193,102 @@ html, body, .app-screen, .view-container, #dashboard-page,
   border: 1px solid rgba(255, 133, 173, 0.25) !important;
   border-radius: 12px !important;
 }
+/* =========================================================
+   BAPU CLUB - WINGO ORIGINAL LAYOUT (RED-PINK PRO THEME)
+   ========================================================= */
+#wingo-screen, #wingo-page, .wingo-page, .wingo-container, #game-wingo {
+  background: linear-gradient(180deg, #2b0614 0%, #16030a 100%) !important;
+  min-height: 100vh !important;
+  padding-bottom: 18px !important;
+  margin-bottom: 0 !important;
+  overflow-x: hidden !important;
+}
+
+/* नीचे का फालतू खाली गैप हटाना */
+#wingo-screen::after, #wingo-page::after, .wingo-page::after {
+  display: none !important;
+  height: 0 !important;
+}
+
+/* ऊपर का Wallet Balance बॉक्स (Red + Pink Mix) */
+#wingo-screen .wallet-card,
+#wingo-screen .wingo-balance-card,
+#wingo-page .wallet-card,
+.wingo-wallet-box {
+  background: linear-gradient(135deg, #ff2a6d 0%, #c80036 55%, #6b0020 100%) !important;
+  border: 1.5px solid #ff85ad !important;
+  border-radius: 16px !important;
+  box-shadow: 0 6px 20px rgba(255, 42, 109, 0.35) !important;
+}
+
+/* WinGo 30sec / 1 Min / 3 Min / 5 Min टैब्स */
+.wingo-tabs, .time-tabs, .game-time-tabs {
+  background: #240712 !important;
+  border: 1px solid #6b1535 !important;
+  border-radius: 14px !important;
+}
+.wingo-tab.active, .time-tab.active, .game-time-tab.active {
+  background: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #ff99ba !important;
+  box-shadow: 0 4px 14px rgba(255, 42, 109, 0.45) !important;
+}
+
+/* How to play और Time Remaining वाला कार्ड */
+.wingo-timer-card, .timer-box, .wingo-info-card {
+  background: linear-gradient(135deg, #ff2a6d 0%, #b80032 60%, #5c001c 100%) !important;
+  border: 1px solid #ff85ad !important;
+  border-radius: 14px !important;
+  color: #ffffff !important;
+}
+.wingo-timer-card .how-to-play-btn, .how-to-play {
+  background: rgba(255, 255, 255, 0.18) !important;
+  border: 1px solid #ffd1e0 !important;
+  color: #ffffff !important;
+}
+
+/* Game History / Chart / My History टैब्स */
+.history-tabs, .wingo-history-tabs {
+  background: #240712 !important;
+  border: 1px solid #5e1430 !important;
+  border-radius: 12px !important;
+  padding: 4px !important;
+}
+.history-tab.active, .wingo-history-tab.active {
+  background: linear-gradient(90deg, #ff2a6d 0%, #c80036 100%) !important;
+  color: #ffffff !important;
+  border-radius: 10px !important;
+  box-shadow: 0 3px 10px rgba(255, 42, 109, 0.4) !important;
+}
+
+/* हिस्ट्री टेबल और कार्ड्स */
+.history-table, #wingo-history-table, .wingo-table {
+  background: #220611 !important;
+  border: 1px solid #6b1535 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+}
+.history-table th, #wingo-history-table th, .wingo-table th {
+  background: linear-gradient(90deg, #5e0b29 0%, #3d061b 100%) !important;
+  color: #ffd1e0 !important;
+  padding: 11px 6px !important;
+}
+.history-table td, #wingo-history-table td, .wingo-table td {
+  border-bottom: 1px solid rgba(255, 133, 173, 0.14) !important;
+  padding: 10px 6px !important;
+}
+
+/* नीचे का पेजिनेशन (< 1/50 >) */
+.pagination, .wingo-pagination, .history-pagination {
+  background: #220611 !important;
+  border: 1px solid #6b1535 !important;
+  border-radius: 12px !important;
+  padding: 10px !important;
+  margin: 10px 0 6px 0 !important;
+}
+.pagination button, .wingo-pagination button, .history-pagination button {
+  background: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%) !important;
+  color: #ffffff !important;
+  border: 1px solid #ff99ba !important;
+  border-radius: 8px !important;
+}
