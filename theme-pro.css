@@ -340,3 +340,28 @@ html, body {
   border: none !important;
   border-radius: 8px !important;
 }
+/* === BETTING SHEET FIX + ALL NUMBERS COLOR FIX === */
+#bet-modal-sheet, .bet-sheet-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100% !important;
+  height: 100% !important;
+  z-index: 99999 !important;
+}
+
+#betting-controls-area,
+#betting-controls-area button,
+#betting-controls-area .num-ball,
+#betting-controls-area .bs-btn {
+  pointer-events: auto !important;
+}
+
+.bwg-num-red, .bwg-num-red * {
+  color: #ff4757 !important;
+  -webkit-text-fill-color: #ff4757 !important;
+}
+
+.bwg-num-green, .bwg-num-green * {
+  color: #00e676 !important;
+  -webkit-text-fill-color: #00e676 !important;
+}
