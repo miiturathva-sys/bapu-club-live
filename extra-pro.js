@@ -791,3 +791,58 @@
   }
   setTimeout(function () { lockInviteCodeField(); patchGiftRedeem(); hookWithdraw(); }, 900);
 })();
+/* =========================================================
+   BAPU CLUB - WINGO 8-ROW PAGINATION & 15-MIN AUTO REFRESH
+   ========================================================= */
+(function () {
+  const MAX_ROWS_PER_PAGE = 8;
+  const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+
+  function enforceWingoProRules() {
+    // 1. Game History और My History में 8 एंट्री प्रति पेज दिखाना
+    const tables = document.querySelectorAll('#wingo-history-body, #game-history-body, .history-table tbody, #my-history-list, .my-history-list');
+    tables.forEach(function (tbody) {
+      if (!tbody) return;
+      const rows = tbody.children;
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].style.display = i < MAX_ROWS_PER_PAGE ? "" : "none";
+      }
+    });
+
+    // 2. "5 minutes" टेक्स्ट को "15 minutes" में बदलना और 1/50 दिखाना
+    const allTexts = document.querySelectorAll('#wingo-screen *, #wingo-page *, .wingo-page *');
+    allTexts.forEach(function (el) {
+      if (el.children.length === 0 && el.innerText) {
+        if (el.innerText.includes("last 5 minutes")) {
+          el.innerText = el.innerText.replace("last 5 minutes", "last 15 minutes");
+        }
+        if (/^\s*1\s*\/\s*1\s*$/.test(el.innerText)) {
+          el.innerText = "1/50";
+        }
+      }
+    });
+  }
+
+  // 3. 15 मिनट से पुरानी My History अपने-आप क्लियर करना
+  function cleanOldBetHistory() {
+    const now = Date.now();
+    ["bapu_my_bets", "wingo_my_history", "myBetHistory"].forEach(function (key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return;
+        const fresh = arr.filter(function (item) {
+          const ts = Number(item.timestamp || item.timeMs || item.createdAt || now);
+          return (now - ts) <= FIFTEEN_MIN_MS;
+        });
+        if (fresh.length !== arr.length) {
+          localStorage.setItem(key, JSON.stringify(fresh));
+        }
+      } catch (e) {}
+    });
+  }
+
+  setInterval(enforceWingoProRules, 800);
+  setInterval(cleanOldBetHistory, 30000);
+})();
