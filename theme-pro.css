@@ -365,3 +365,90 @@ html, body {
   color: #00e676 !important;
   -webkit-text-fill-color: #00e676 !important;
 }
+/* === COMBINED FIX: CHART RED-PINK + FULL HEIGHT HISTORY + GLOWING 05-00 COUNTDOWN === */
+#color-game-page {
+  min-height: auto !important;
+  padding-bottom: 8px !important;
+}
+
+/* 1. Chart का बैकग्राउंड लाल-गुलाबी */
+#view-chart-his .chart-wrapper-box {
+  background: linear-gradient(180deg, #3d081d 0%, #220611 100%) !important;
+  border: 1px solid #6b1535 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+}
+#view-chart-his .chart-top-header {
+  background: linear-gradient(90deg, #7a0d34 0%, #4d0720 100%) !important;
+  color: #ffd1e0 !important;
+}
+#view-chart-his .chart-stat-section,
+#view-chart-his .chart-rows-container,
+#view-chart-his .chart-row {
+  background: transparent !important;
+}
+#view-chart-his .stat-row,
+#view-chart-his .chart-row {
+  border-bottom: 1px solid rgba(255, 133, 173, 0.14) !important;
+}
+
+/* 2. Game History और My History को नीचे तक फैलाना + नीचे का गैप हटाना */
+#view-game-his .table-view tbody td {
+  padding: 13px 6px !important;
+}
+#view-my-his .my-his-wrapper {
+  min-height: 440px !important;
+}
+#color-game-page .pagination-bar {
+  margin-bottom: 0 !important;
+}
+
+/* 3. काउंटडाउन कार्ड्स: बिना फीकेपन के चमकदार लाल-गुलाबी मिक्स नंबर (05 से 00) */
+#color-game-page #betting-controls-area {
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#betting-controls-area #bwg-box-countdown {
+  position: absolute !important;
+  inset: 0 !important;
+  background: rgba(16, 2, 8, 0.78) !important;
+  backdrop-filter: blur(2px) !important;
+  -webkit-backdrop-filter: blur(2px) !important;
+  border-radius: 14px !important;
+  z-index: 999 !important;
+  opacity: 1 !important;
+  filter: none !important;
+  gap: 16px !important;
+}
+
+#bwg-box-countdown .bwg-cd-card {
+  width: 112px !important;
+  height: 154px !important;
+  background: linear-gradient(180deg, #6e082c 0%, #26020e 52%, #59041c 100%) !important;
+  border: 2.5px solid #ff3b7a !important;
+  border-radius: 18px !important;
+  box-shadow:
+    0 0 24px rgba(255, 42, 109, 0.8),
+    0 10px 26px rgba(0, 0, 0, 0.85),
+    inset 0 1px 14px rgba(255, 92, 147, 0.4) !important;
+  font-size: 96px !important;
+  font-weight: 900 !important;
+  line-height: 1 !important;
+  color: #ff477e !important;
+  text-shadow: 0 0 14px rgba(255, 42, 109, 0.9), 0 0 26px rgba(255, 0, 43, 0.75) !important;
+  opacity: 1 !important;
+  filter: none !important;
+}
+
+#bwg-box-countdown .bwg-cd-num {
+  display: inline-block !important;
+  padding: 0 6px !important;
+  line-height: 1.05 !important;
+  background: linear-gradient(180deg, #ffd1e6 0%, #ff5c93 28%, #ff1e56 62%, #ff002b 100%) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+  text-shadow: none !important;
+  filter: drop-shadow(0 0 10px rgba(255, 42, 109, 0.95)) drop-shadow(0 3px 8px rgba(0, 0, 0, 0.75)) !important;
+}
