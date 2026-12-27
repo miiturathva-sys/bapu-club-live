@@ -1,11 +1,11 @@
 /* =========================================================
-   BAPU CLUB - EXTRA PRO (extra-pro.js)
-   1. Global Bapu Club Branded Popup (Replaces ALL browser alerts)
-   2. Permanent Locked & Pre-filled Invite Code (URL ref or BAPU2027)
+   BAPU CLUB - EXTRA PRO (extra-pro.js) - V3 FINAL FIX
+   1. Global Bapu Club Branded Popup
+   2. Permanent Locked & Pre-filled Invite Code (BAPU2027)
    3. Single-User Gift Code System
    4. Fullscreen Original Withdraw System + Smart Password Check
-   5. WinGo Original Red-Pink V2 (No Outer Border + Colored Numbers
-      + Big 05 Countdown + countdown.mp3 Sound + 8-Row + 15-Min Refresh)
+   5. WinGo V3: Scroll Fix + Countdown ONLY inside Betting Box
+      + Mute Old Beep (Only countdown.mp3) + No Outer Border
    ========================================================= */
 (function () {
   // ==================== 0. GLOBAL BAPU CLUB ALERT POPUP ====================
@@ -794,20 +794,46 @@
 })();
 
 /* =========================================================
-   BAPU CLUB - WINGO ORIGINAL RED-PINK AUTO STYLER (V2)
-   No Outer Border + Colored Numbers + Big 05 Countdown + countdown.mp3
+   BAPU CLUB - WINGO V3 (SCROLL FIX + BOX COUNTDOWN + ONLY NEW SOUND)
    ========================================================= */
 (function () {
   const MAX_ROWS_PER_PAGE = 8;
   const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+  let isInLast5Sec = false;
 
-  // countdown.mp3 ऑडियो सेटअप + मोबाइल ऑटोप्ले अनलॉक
+  // 1. नया countdown.mp3 ऑडियो सेटअप + पुराना बीप/साउंड बंद करना
   const cdAudio = new Audio("countdown.mp3");
   cdAudio.preload = "auto";
+  cdAudio._isBapuNewSound = true;
   let cdAudioPlayedForRound = false;
 
+  // पुराने Audio प्ले को आखिरी 5 सेकंड में रोकना
+  const origAudioPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (isInLast5Sec && !this._isBapuNewSound) {
+      try { this.pause(); this.currentTime = 0; } catch (e) {}
+      return Promise.resolve();
+    }
+    return origAudioPlay.apply(this, arguments);
+  };
+
+  // पुराने Web Audio (Oscillator बीप) को आखिरी 5 सेकंड में म्यूट करना
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC && AC.prototype && AC.prototype.createOscillator) {
+    const origOsc = AC.prototype.createOscillator;
+    AC.prototype.createOscillator = function () {
+      const osc = origOsc.apply(this, arguments);
+      const origStart = osc.start;
+      osc.start = function () {
+        if (isInLast5Sec) return;
+        return origStart.apply(this, arguments);
+      };
+      return osc;
+    };
+  }
+
   function unlockAudio() {
-    cdAudio.play().then(function () {
+    origAudioPlay.call(cdAudio).then(function () {
       cdAudio.pause();
       cdAudio.currentTime = 0;
     }).catch(function () {});
@@ -817,15 +843,24 @@
   document.addEventListener("touchstart", unlockAudio, { once: true });
   document.addEventListener("click", unlockAudio, { once: true });
 
+  // 2. CSS: स्क्रॉलिंग अनलॉक + बाहर की बॉर्डर खत्म + बॉक्स के अंदर काउंटडाउन
   const wgCss = `
-    .bwg-redpink-page, #wingo-screen, #wingo-page, .wingo-page {
+    html, body {
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding-bottom: 0 !important;
+    }
+    .bwg-redpink-page {
       background: linear-gradient(180deg, #2b0614 0%, #16030a 100%) !important;
       border: none !important;
       outline: none !important;
       box-shadow: none !important;
       border-radius: 0 !important;
-      padding-bottom: 14px !important;
-      margin: 0 !important;
+      overflow-y: auto !important;
+      -webkit-overflow-scrolling: touch !important;
+      padding-bottom: 24px !important;
     }
     .bwg-bal-card {
       background: linear-gradient(135deg, #ff2a6d 0%, #c80036 55%, #6b0020 100%) !important;
@@ -839,24 +874,11 @@
       border-radius: 16px !important;
       color: #ffffff !important;
     }
-    .bwg-tab-active {
-      background: linear-gradient(90deg, #ff2a6d 0%, #c80036 100%) !important;
-      color: #ffffff !important;
-      border: none !important;
-      box-shadow: 0 4px 12px rgba(255, 42, 109, 0.4) !important;
-    }
-    .bwg-tab-inactive {
-      background: #240712 !important;
-      color: #d4aebc !important;
-      border: 1px solid #4a1026 !important;
-    }
     .bwg-table-head {
       background: linear-gradient(90deg, #7a0d34 0%, #4d0720 100%) !important;
       color: #ffffff !important;
     }
-    .bwg-table-head * {
-      color: #ffd1e0 !important;
-    }
+    .bwg-table-head * { color: #ffd1e0 !important; }
     .bwg-table-box {
       background: #220611 !important;
       border: none !important;
@@ -867,7 +889,7 @@
       background: #220611 !important;
       border: none !important;
       border-radius: 14px !important;
-      min-height: 280px !important;
+      min-height: 260px !important;
     }
     .bwg-pg-btn {
       background: linear-gradient(135deg, #ff2a6d 0%, #c80036 100%) !important;
@@ -893,29 +915,32 @@
       font-weight: 900 !important; font-size: 19px !important;
     }
 
-    #bwg-big-countdown {
-      position: fixed;
-      left: 50%;
-      top: 52%;
-      transform: translate(-50%, -50%);
+    /* सिर्फ़ बेटिंग बॉक्स के अंदर दिखने वाला बड़ा 0 5 काउंटडाउन */
+    #bwg-box-countdown {
+      position: absolute !important;
+      inset: 0 !important;
+      background: rgba(18, 2, 8, 0.72) !important;
+      border-radius: 14px !important;
       display: none;
-      gap: 16px;
-      z-index: 99990;
-      pointer-events: none;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 16px !important;
+      z-index: 50 !important;
+      pointer-events: auto !important;
     }
     .bwg-cd-card {
-      width: 112px;
-      height: 156px;
+      width: 108px;
+      height: 148px;
       background: linear-gradient(180deg, #4a0720 0%, #240410 100%);
       border: 2px solid #ff4d88;
-      border-radius: 18px;
+      border-radius: 16px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 96px;
+      font-size: 90px;
       font-weight: 900;
       color: #ff85ad;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.75);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
       font-family: 'Segoe UI', Roboto, Arial, sans-serif;
     }
   `;
@@ -924,9 +949,21 @@
   document.head.appendChild(st);
 
   const cdBox = document.createElement("div");
-  cdBox.id = "bwg-big-countdown";
+  cdBox.id = "bwg-box-countdown";
   cdBox.innerHTML = `<div class="bwg-cd-card">0</div><div id="bwg-cd-sec" class="bwg-cd-card">5</div>`;
-  document.body.appendChild(cdBox);
+
+  function findBettingPanel() {
+    const candidates = document.querySelectorAll("div, section");
+    let best = null;
+    candidates.forEach(function (el) {
+      if (!el || el.id === "bwg-box-countdown") return;
+      const t = el.innerText || "";
+      if (t.includes("Green") && t.includes("Violet") && t.includes("Red") && t.includes("Big") && t.includes("Small") && !t.includes("Wallet balance") && !t.includes("Game history")) {
+        if (!best || el.innerHTML.length < best.innerHTML.length) best = el;
+      }
+    });
+    return best;
+  }
 
   function enforceWingoProAll() {
     const tables = document.querySelectorAll('#wingo-history-body, #game-history-body, .history-table tbody, #my-history-list, .my-history-list');
@@ -970,22 +1007,6 @@
         if (m && m[1]) foundTimerSec = Number(m[1]);
       }
 
-      if (txt === "Game history" || txt === "Chart" || txt === "My history") {
-        const bg = window.getComputedStyle(el).backgroundColor || "";
-        const bgImg = window.getComputedStyle(el).backgroundImage || "";
-        const isActive =
-          el.classList.contains("active") ||
-          bg.includes("255, 1") || bg.includes("255, 2") ||
-          bgImg.includes("255, 42") || bgImg.includes("ff") || bgImg.includes("gold");
-        if (isActive) {
-          el.classList.add("bwg-tab-active");
-          el.classList.remove("bwg-tab-inactive");
-        } else {
-          el.classList.add("bwg-tab-inactive");
-          el.classList.remove("bwg-tab-active");
-        }
-      }
-
       if (txt.includes("Period") && txt.includes("Number") && txt.includes("Big Small")) {
         el.classList.add("bwg-table-head");
         if (el.parentElement) el.parentElement.classList.add("bwg-table-box");
@@ -1014,17 +1035,28 @@
       }
     });
 
-    const isWingoVisible = wingoRoot && window.getComputedStyle(wingoRoot).display !== "none";
+    // बेटिंग बॉक्स के अंदर ही 0 5 काउंटडाउन लगाना
+    const betPanel = findBettingPanel();
+    if (betPanel && cdBox.parentElement !== betPanel) {
+      if (window.getComputedStyle(betPanel).position === "static") {
+        betPanel.style.position = "relative";
+      }
+      betPanel.appendChild(cdBox);
+    }
+
+    const isWingoVisible = wingoRoot && window.getComputedStyle(wingoRoot).display !== "none" && betPanel;
     if (isWingoVisible && foundTimerSec >= 1 && foundTimerSec <= 5) {
+      isInLast5Sec = true;
       const secEl = document.getElementById("bwg-cd-sec");
       if (secEl) secEl.innerText = String(foundTimerSec);
       cdBox.style.display = "flex";
       if (!cdAudioPlayedForRound) {
         cdAudioPlayedForRound = true;
         cdAudio.currentTime = 0;
-        cdAudio.play().catch(function () {});
+        origAudioPlay.call(cdAudio).catch(function () {});
       }
     } else {
+      isInLast5Sec = false;
       cdBox.style.display = "none";
       if (cdAudioPlayedForRound) {
         cdAudioPlayedForRound = false;
@@ -1039,8 +1071,6 @@
         wingoRoot.parentElement.classList.add("bwg-redpink-page");
       }
     }
-    document.body.style.border = "none";
-    document.body.style.paddingBottom = "0px";
   }
 
   function cleanOldBetHistory() {
@@ -1062,6 +1092,6 @@
     });
   }
 
-  setInterval(enforceWingoProAll, 450);
+  setInterval(enforceWingoProAll, 400);
   setInterval(cleanOldBetHistory, 30000);
 })();
