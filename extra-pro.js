@@ -1115,3 +1115,209 @@
   setInterval(enforceWingoProAll, 300);
   setInterval(cleanOldBetHistory, 30000);
 })();
+/* =========================================================
+   BAPU CLUB - WINGO V6 (EXACT index.html IDs + 10 ROWS + 00 + GLOW NUMBERS)
+   ========================================================= */
+(function () {
+  const MAX_ROWS_PER_PAGE = 10;
+  const FIFTEEN_MIN_MS = 15 * 60 * 1000;
+  let isWingoPageOpen = false;
+
+  // 1. Naya countdown.mp3 + WinGo mein purana beep band
+  const cdAudio = new Audio("countdown.mp3");
+  cdAudio.preload = "auto";
+  cdAudio._isBapuNewSound = true;
+  let cdAudioPlayedForRound = false;
+
+  const origAudioPlay = HTMLMediaElement.prototype.play;
+  HTMLMediaElement.prototype.play = function () {
+    if (isWingoPageOpen && !this._isBapuNewSound) {
+      try { this.pause(); this.currentTime = 0; } catch (e) {}
+      return Promise.resolve();
+    }
+    return origAudioPlay.apply(this, arguments);
+  };
+
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (AC && AC.prototype && AC.prototype.createOscillator) {
+    const origOsc = AC.prototype.createOscillator;
+    AC.prototype.createOscillator = function () {
+      const osc = origOsc.apply(this, arguments);
+      const origStart = osc.start;
+      osc.start = function () {
+        if (isWingoPageOpen) return;
+        return origStart.apply(this, arguments);
+      };
+      return osc;
+    };
+  }
+
+  function unlockAudio() {
+    origAudioPlay.call(cdAudio).then(function () {
+      cdAudio.pause();
+      cdAudio.currentTime = 0;
+    }).catch(function () {});
+    document.removeEventListener("touchstart", unlockAudio);
+    document.removeEventListener("click", unlockAudio);
+  }
+  document.addEventListener("touchstart", unlockAudio, { once: true });
+  document.addEventListener("click", unlockAudio, { once: true });
+
+  // 2. CSS: Sirf Colored Numbers aur Betting Box Countdown
+  const wgCss = `
+    .bwg-num-red { color: #ff4757 !important; font-weight: 900 !important; font-size: 19px !important; }
+    .bwg-num-green { color: #00e676 !important; font-weight: 900 !important; font-size: 19px !important; }
+    .bwg-num-zero {
+      background: linear-gradient(180deg, #ff4757 45%, #c56cf0 55%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-weight: 900 !important; font-size: 19px !important;
+    }
+    .bwg-num-five {
+      background: linear-gradient(180deg, #00e676 45%, #c56cf0 55%);
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+      font-weight: 900 !important; font-size: 19px !important;
+    }
+    #bwg-box-countdown {
+      position: absolute !important;
+      inset: 0 !important;
+      background: rgba(18, 2, 8, 0.72) !important;
+      border-radius: 14px !important;
+      display: none;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 16px !important;
+      z-index: 50 !important;
+      pointer-events: auto !important;
+    }
+    .bwg-cd-card {
+      width: 108px;
+      height: 148px;
+      background: linear-gradient(180deg, #4a0720 0%, #240410 100%);
+      border: 2px solid #ff4d88;
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 90px;
+      font-weight: 900;
+      color: #ff85ad;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
+      font-family: 'Segoe UI', Roboto, Arial, sans-serif;
+    }
+  `;
+  const st = document.createElement("style");
+  st.innerHTML = wgCss;
+  document.head.appendChild(st);
+
+  const cdBox = document.createElement("div");
+  cdBox.id = "bwg-box-countdown";
+  cdBox.innerHTML = `<div class="bwg-cd-card"><span class="bwg-cd-num">0</span></div><div class="bwg-cd-card"><span id="bwg-cd-sec" class="bwg-cd-num">5</span></div>`;
+
+  function enforceWingoV6() {
+    const wingoPage = document.getElementById("color-game-page");
+    const betPanel = document.getElementById("betting-controls-area");
+
+    const isWingoVisible = Boolean(
+      wingoPage &&
+      wingoPage.offsetParent !== null &&
+      !document.hidden
+    );
+    isWingoPageOpen = isWingoVisible;
+
+    if (!isWingoVisible) {
+      cdBox.style.display = "none";
+      if (!cdAudio.paused || cdAudioPlayedForRound) {
+        cdAudio.pause();
+        cdAudio.currentTime = 0;
+        cdAudioPlayedForRound = false;
+      }
+      return;
+    }
+
+    // 1. Betting box ke andar 0 5 countdown attach karein
+    if (betPanel && cdBox.parentElement !== betPanel) {
+      betPanel.appendChild(cdBox);
+    }
+
+    // 2. Exact timer padhein (#timer-clock-text)
+    const clockEl = document.getElementById("timer-clock-text");
+    let foundTimerSec = -1;
+    if (clockEl) {
+      const cleanTime = (clockEl.innerText || "").replace(/\s+/g, "");
+      const m = cleanTime.match(/^00:(\d{2})$/);
+      if (m) foundTimerSec = Number(m[1]);
+    }
+
+    if (foundTimerSec >= 0 && foundTimerSec <= 5) {
+      const secEl = document.getElementById("bwg-cd-sec");
+      if (secEl) secEl.innerText = String(foundTimerSec);
+      cdBox.style.display = "flex";
+      if (!cdAudioPlayedForRound) {
+        cdAudioPlayedForRound = true;
+        cdAudio.currentTime = 0;
+        origAudioPlay.call(cdAudio).catch(function () {});
+      }
+    } else {
+      cdBox.style.display = "none";
+      if (foundTimerSec > 5) {
+        cdAudioPlayedForRound = false;
+      }
+    }
+
+    // 3. Game History: 10 rows + Original Colored Numbers
+    const tbody = document.getElementById("game-his-tbody");
+    if (tbody) {
+      const rows = tbody.children;
+      for (let i = 0; i < rows.length; i++) {
+        rows[i].style.display = i < MAX_ROWS_PER_PAGE ? "" : "none";
+        const numTd = rows[i].children[1];
+        if (numTd) {
+          const n = (numTd.innerText || "").trim();
+          numTd.classList.remove("bwg-num-red", "bwg-num-green", "bwg-num-zero", "bwg-num-five");
+          if (n === "0") numTd.classList.add("bwg-num-zero");
+          else if (n === "5") numTd.classList.add("bwg-num-five");
+          else if (["2", "4", "6", "8"].includes(n)) numTd.classList.add("bwg-num-red");
+          else if (/^[1379]$/.test(n)) numTd.classList.add("bwg-num-green");
+        }
+      }
+    }
+
+    // 4. My History: 10 rows + "last 15 minutes" text + 1/50
+    const myCards = document.getElementById("my-his-cards-list");
+    if (myCards) {
+      if (myCards.innerText && myCards.innerText.includes("last 5 minutes")) {
+        myCards.innerHTML = myCards.innerHTML.replace("last 5 minutes", "last 15 minutes");
+      }
+      const items = myCards.children;
+      for (let i = 0; i < items.length; i++) {
+        items[i].style.display = i < MAX_ROWS_PER_PAGE ? "" : "none";
+      }
+    }
+    const myPg = document.getElementById("my-page-disp");
+    if (myPg && myPg.innerText.trim() === "1/1") {
+      myPg.innerText = "1/50";
+    }
+  }
+
+  function cleanOldBetHistory() {
+    const now = Date.now();
+    ["bapu_my_bets", "wingo_my_history", "myBetHistory"].forEach(function (key) {
+      try {
+        const raw = localStorage.getItem(key);
+        if (!raw) return;
+        const arr = JSON.parse(raw);
+        if (!Array.isArray(arr)) return;
+        const fresh = arr.filter(function (item) {
+          const ts = Number(item.timestamp || item.timeMs || item.createdAt || now);
+          return (now - ts) <= FIFTEEN_MIN_MS;
+        });
+        if (fresh.length !== arr.length) {
+          localStorage.setItem(key, JSON.stringify(fresh));
+        }
+      } catch (e) {}
+    });
+  }
+
+  setInterval(enforceWingoV6, 300);
+  setInterval(cleanOldBetHistory, 30000);
+})();
