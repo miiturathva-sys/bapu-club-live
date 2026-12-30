@@ -3085,3 +3085,27 @@ window.addEventListener("message", function (event) {
         };
     }
 })();
+/* === 00:00 Countdown Fix === */
+(function () {
+    if (window._bapuZeroZeroPatched) return;
+    window._bapuZeroZeroPatched = true;
+
+    if (typeof getGlobalPeriodAndFullHistory === 'function') {
+        var _origGetGlobal = getGlobalPeriodAndFullHistory;
+        window.getGlobalPeriodAndFullHistory = function (sec) {
+            var info = _origGetGlobal(sec);
+            if (info && typeof info.remaining === 'number' && info.remaining > 0) {
+                info.remaining = info.remaining - 1;
+            }
+            return info;
+        };
+    }
+
+    if (typeof modeData === 'object' && modeData) {
+        [30, 60, 180, 300].forEach(function (sec) {
+            if (modeData[sec] && typeof modeData[sec].remaining === 'number' && modeData[sec].remaining > 0) {
+                modeData[sec].remaining = modeData[sec].remaining - 1;
+            }
+        });
+    }
+})();
