@@ -7,10 +7,12 @@
    5. Auto-hides floating Robot icon whenever Betting Sheet opens
    6. Auto-refreshes WinGo Betting Sheet back to ₹1 (1 / 1 / X1)
       after every bet & every time any number/color is tapped
-   7. Smart Back Arrow Manager:
+   7. Smart Back Arrow Manager (v2):
       - Hides '<' back arrow on Login, Register & Home
+        (including .top-navbar .nav-back-arrow on Home)
       - Shows '<' back arrow on Activity, Promotion, Wallet,
-        Account, Forgot Password & all inner pages
+        Account, Forgot Password, Deposit, Withdraw & all inner pages
+      - Includes automatic top-left fallback '<' for inner views
    ========================================================= */
 (function () {
     if (window._bapuMasterThemeV1Loaded) return;
@@ -51,8 +53,14 @@
             +   "visibility:hidden!important;"
             +   "pointer-events:none!important;"
             + "}"
+            + "body.bapu-on-home .nav-back-arrow,"
+            + "body.bapu-on-home .top-navbar .nav-back-arrow,"
+            + "body.bapu-on-home [data-bapu-hide-home-back='1'],"
             + "body [data-bapu-hide-home-back='1']{"
             +   "display:none!important;"
+            +   "visibility:hidden!important;"
+            +   "opacity:0!important;"
+            +   "pointer-events:none!important;"
             + "}"
             + ".bapu-smart-back-btn{"
             +   "position:absolute!important;"
@@ -70,7 +78,7 @@
             +   "padding:0!important;"
             +   "margin:0!important;"
             +   "cursor:pointer!important;"
-            +   "z-index:45!important;"
+            +   "z-index:9995!important;"
             +   "border-radius:10px!important;"
             +   "-webkit-tap-highlight-color:transparent;"
             + "}"
@@ -85,8 +93,35 @@
             + ".bapu-smart-back-btn.is-top-bar:active{"
             +   "transform:scale(0.92)!important;"
             + "}"
+            + "#bapu-global-back-float{"
+            +   "position:fixed!important;"
+            +   "top:8px!important;"
+            +   "left:10px!important;"
+            +   "width:36px!important;"
+            +   "height:36px!important;"
+            +   "border:none!important;"
+            +   "border-radius:10px!important;"
+            +   "background:rgba(54,14,32,0.58)!important;"
+            +   "color:#ffffff!important;"
+            +   "display:none;"
+            +   "align-items:center!important;"
+            +   "justify-content:center!important;"
+            +   "padding:0!important;"
+            +   "margin:0!important;"
+            +   "cursor:pointer!important;"
+            +   "z-index:9996!important;"
+            +   "box-shadow:0 2px 8px rgba(0,0,0,0.28)!important;"
+            +   "-webkit-tap-highlight-color:transparent;"
+            + "}"
+            + "#bapu-global-back-float:active{"
+            +   "transform:scale(0.92)!important;"
+            + "}"
+            + "body.bapu-bet-open #bapu-global-back-float{"
+            +   "display:none!important;"
+            + "}"
             + ".bapu-acc-top-header{"
             +   "position:relative;"
+            +   "z-index:30;"
             +   "height:48px;"
             +   "width:100%;"
             +   "background:linear-gradient(90deg,#431126 0%,#581833 50%,#431126 100%);"
@@ -127,9 +162,12 @@
             + "html body #account-page-view,"
             + "html body #color-game-page,"
             + "html body #deposit-page,"
+            + "html body #deposit-page-view,"
             + "html body #withdraw-page,"
+            + "html body #withdraw-page-view,"
             + "html body #admin-panel-view,"
             + "html body #download-page,"
+            + "html body #download-page-view,"
             + "html body #support-page,"
             + "html body #bapu-poster-splash,"
             + "html body .app-container,"
@@ -140,6 +178,7 @@
 
             /* Top Headers & Navigation Bars (Soft Red-Pink Mix) */
             + "html body .top-header,"
+            + "html body .top-navbar,"
             + "html body .main-header,"
             + "html body #main-top-header,"
             + "html body #auth-page .auth-nav-header,"
@@ -242,7 +281,9 @@
             + "html body #wallet-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #account-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #deposit-page input:not([type='checkbox']):not([type='radio']),"
+            + "html body #deposit-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #withdraw-page input:not([type='checkbox']):not([type='radio']),"
+            + "html body #withdraw-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #admin-panel-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #admin-panel-view select,"
             + "html body #admin-panel-view textarea{"
@@ -375,6 +416,22 @@
         var cur = el;
         while (cur && cur !== document.body && cur.nodeType === 1) {
             var cs = window.getComputedStyle(cur);
+            if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.08) {
+                return false;
+            }
+            cur = cur.parentElement;
+        }
+        return true;
+    }
+
+    function isElementVisibleInLayout(el) {
+        if (!el || !document.body || !document.body.contains(el)) return false;
+        var rect = el.getBoundingClientRect();
+        if (rect.width < 6 || rect.height < 6) return false;
+        var cur = el;
+        while (cur && cur !== document.body && cur.nodeType === 1) {
+            var cs;
+            try { cs = window.getComputedStyle(cur); } catch (e) { return false; }
             if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.08) {
                 return false;
             }
@@ -635,22 +692,55 @@
         lastBetSheetWasVisible = visNow;
     }
 
-    /* ----- 6. Smart Back Arrow Manager ----- */
+    /* ----- 6. Smart Back Arrow Manager (v2) ----- */
     var BACK_ARROW_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
 
     var OTHER_PAGES = [
         "auth-page",
+        "splash-page",
+        "bapu-poster-splash",
         "activity-page-view",
+        "activity-page",
         "promotion-page-view",
+        "promotion-page",
+        "promo-page",
         "wallet-page-view",
+        "wallet-page",
         "account-page-view",
+        "account-page",
         "color-game-page",
+        "deposit-page-view",
         "deposit-page",
+        "withdraw-page-view",
         "withdraw-page",
         "admin-panel-view",
+        "admin-page",
+        "download-page-view",
         "download-page",
-        "support-page"
+        "support-page",
+        "support-page-view"
     ];
+
+    var NON_HOME_MARKERS = [
+        "today's bonus",
+        "bonus details",
+        "activity award",
+        "betting rebate",
+        "super jackpot",
+        "yesterday's total commission",
+        "direct subordinates",
+        "team subordinates",
+        "invitation link / qr code",
+        "main wallet transfer",
+        "3rd party wallet",
+        "total withdrawal",
+        "game statistics",
+        "service center"
+    ];
+
+    var cachedTabMarkers = null;
+    var lastHomeState = null;
+    var lastGlobalBackState = false;
 
     function isPageVisible(id) {
         var el = document.getElementById(id);
@@ -662,11 +752,54 @@
         return r.width > 10 && r.height > 10;
     }
 
+    function collectTabTextMarkers() {
+        var found = [];
+        var nodes = document.querySelectorAll("div, span, button, p, a, h1, h2, h3, h4");
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el.children && el.children.length > 2) continue;
+            var txt = (el.textContent || "").trim().toLowerCase();
+            if (!txt || txt.length > 48) continue;
+            for (var m = 0; m < NON_HOME_MARKERS.length; m++) {
+                if (txt === NON_HOME_MARKERS[m] || txt.indexOf(NON_HOME_MARKERS[m]) !== -1) {
+                    found.push(el);
+                    break;
+                }
+            }
+        }
+        return found;
+    }
+
+    function isNonHomeTabVisibleByContent() {
+        if (!cachedTabMarkers || cachedTabMarkers.length === 0 || !document.body.contains(cachedTabMarkers[0])) {
+            cachedTabMarkers = collectTabTextMarkers();
+        }
+        for (var i = 0; i < cachedTabMarkers.length; i++) {
+            if (isElementVisibleInLayout(cachedTabMarkers[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function isNonHomeBottomNavActive() {
+        var activeEls = document.querySelectorAll(".bottom-nav .active, #bottom-nav-bar .active, nav.bottom-nav .active");
+        for (var i = 0; i < activeEls.length; i++) {
+            var t = (activeEls[i].textContent || "").trim().toLowerCase();
+            if (t === "activity" || t === "promotion" || t === "wallet" || t === "account") {
+                return true;
+            }
+        }
+        return false;
+    }
+
     function isHomeActive() {
         if (!isPageVisible("dashboard-page")) return false;
         for (var i = 0; i < OTHER_PAGES.length; i++) {
             if (isPageVisible(OTHER_PAGES[i])) return false;
         }
+        if (isNonHomeBottomNavActive()) return false;
+        if (isNonHomeTabVisibleByContent()) return false;
         return true;
     }
 
@@ -792,11 +925,54 @@
         } catch (e) {}
     }
 
+    function ensureGlobalBackFloat() {
+        var btn = document.getElementById("bapu-global-back-float");
+        if (!btn && document.body) {
+            btn = document.createElement("button");
+            btn.id = "bapu-global-back-float";
+            btn.type = "button";
+            btn.setAttribute("data-bapu-back-btn", "1");
+            btn.setAttribute("aria-label", "Back to Home");
+            btn.innerHTML = BACK_ARROW_SVG;
+            btn.addEventListener("click", function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                goBackToHome();
+            });
+            document.body.appendChild(btn);
+        }
+        return btn;
+    }
+
+    function hasAnyVisibleBackArrowInPage() {
+        var ownIds = ["bapu-back-activity", "bapu-back-wallet", "bapu-back-promotion", "bapu-back-account"];
+        for (var i = 0; i < ownIds.length; i++) {
+            var ob = document.getElementById(ownIds[i]);
+            if (ob && isElementVisibleInLayout(ob)) {
+                return true;
+            }
+        }
+        var nativeArrows = document.querySelectorAll(".nav-back-arrow, .auth-back-btn, [onclick*='goBack'], [onclick*='backTo']");
+        for (var j = 0; j < nativeArrows.length; j++) {
+            var nb = nativeArrows[j];
+            if (nb.getAttribute("data-bapu-hide-home-back") === "1" || nb.getAttribute("data-bapu-hide-auth-back") === "1") {
+                continue;
+            }
+            if (isElementVisibleInLayout(nb)) {
+                var r = nb.getBoundingClientRect();
+                if (r.left >= -5 && r.left <= 85 && r.top >= -5 && r.top <= 110) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
     function ensureTabBackButtons() {
-        // 1. Activity Page (put inside #bapu-act-top-header logo bar)
-        var actPage = document.getElementById("activity-page-view");
+        // 1. Activity Page (check both ID and class for logo bar)
+        var actPage = document.getElementById("activity-page-view") || document.getElementById("activity-page");
         if (actPage) {
-            var actHeader = document.getElementById("bapu-act-top-header");
+            var actHeader = document.getElementById("bapu-act-top-header") || document.querySelector(".bapu-act-top-header");
             var actBtn = document.getElementById("bapu-back-activity");
             if (actHeader) {
                 ensureRelativeParent(actHeader);
@@ -813,21 +989,21 @@
         }
 
         // 2. Wallet Page (top-left of pink Wallet header)
-        var walletPage = document.getElementById("wallet-page-view");
+        var walletPage = document.getElementById("wallet-page-view") || document.getElementById("wallet-page");
         if (walletPage && !document.getElementById("bapu-back-wallet")) {
             ensureRelativeParent(walletPage);
             walletPage.appendChild(createSmartBackBtn("bapu-back-wallet", true));
         }
 
         // 3. Promotion / Agency Page (top-left of pink Agency header)
-        var promoPage = document.getElementById("promotion-page-view");
+        var promoPage = document.getElementById("promotion-page-view") || document.getElementById("promotion-page") || document.getElementById("promo-page");
         if (promoPage && !document.getElementById("bapu-back-promotion")) {
             ensureRelativeParent(promoPage);
             promoPage.appendChild(createSmartBackBtn("bapu-back-promotion", true));
         }
 
         // 4. Account Page (clean top header bar with '<' + Account title)
-        var accPage = document.getElementById("account-page-view");
+        var accPage = document.getElementById("account-page-view") || document.getElementById("account-page");
         if (accPage) {
             var accHeader = document.getElementById("bapu-acc-top-header");
             if (!accHeader) {
@@ -838,7 +1014,7 @@
                 accHeader.appendChild(createSmartBackBtn("bapu-back-account", false));
                 accPage.insertBefore(accHeader, accPage.firstChild);
             }
-            if (!accHeader.getAttribute("data-bapu-sized") && isPageVisible("account-page-view")) {
+            if (!accHeader.getAttribute("data-bapu-sized") && isPageVisible(accPage.id)) {
                 try {
                     var acs = window.getComputedStyle(accPage);
                     var pT = parseFloat(acs.paddingTop) || 0;
@@ -852,39 +1028,74 @@
                 accHeader.setAttribute("data-bapu-sized", "1");
             }
         }
+
+        ensureGlobalBackFloat();
+    }
+
+    function updateGlobalBackFloat(onAuth, onSplash, onHome) {
+        var gBtn = ensureGlobalBackFloat();
+        if (!gBtn) return;
+
+        var modalBlocking = isBetSheetOrPopupOpen() || isBetModalVisible() || isPageVisible("bapu-privacy-modal");
+        var shouldShow = !onAuth && !onSplash && !onHome && !modalBlocking && !hasAnyVisibleBackArrowInPage();
+
+        if (shouldShow !== lastGlobalBackState) {
+            lastGlobalBackState = shouldShow;
+            gBtn.style.setProperty("display", shouldShow ? "flex" : "none", "important");
+        }
     }
 
     function syncBackArrows() {
         if (!document.body) return;
         ensureTabBackButtons();
 
-        if (isPageVisible("auth-page")) {
-            clearHideAttr("data-bapu-hide-home-back");
-            var authEl = document.getElementById("auth-page");
-            if (isForgotPasswordView(authEl)) {
-                clearHideAttr("data-bapu-hide-auth-back");
-            } else {
-                tagBackArrowsInside(authEl, "data-bapu-hide-auth-back");
+        var onSplash = isPageVisible("splash-page") || isPageVisible("bapu-poster-splash");
+        var onAuth = isPageVisible("auth-page");
+
+        if (onAuth || onSplash) {
+            if (lastHomeState !== false) {
+                lastHomeState = false;
+                document.body.classList.remove("bapu-on-home");
             }
+            clearHideAttr("data-bapu-hide-home-back");
+
+            if (onAuth) {
+                var authEl = document.getElementById("auth-page");
+                if (isForgotPasswordView(authEl)) {
+                    clearHideAttr("data-bapu-hide-auth-back");
+                } else {
+                    tagBackArrowsInside(authEl, "data-bapu-hide-auth-back");
+                }
+            }
+            updateGlobalBackFloat(onAuth, onSplash, false);
             return;
         }
 
         clearHideAttr("data-bapu-hide-auth-back");
 
-        if (isHomeActive()) {
-            var dashEl = document.getElementById("dashboard-page");
-            if (dashEl) tagBackArrowsInside(dashEl, "data-bapu-hide-home-back");
-            var topHdr = document.getElementById("main-top-header");
-            if (topHdr) tagBackArrowsInside(topHdr, "data-bapu-hide-home-back");
+        var onHome = isHomeActive();
+        if (onHome !== lastHomeState) {
+            lastHomeState = onHome;
+            document.body.classList.toggle("bapu-on-home", onHome);
+        }
+
+        if (onHome) {
+            var homeContainers = document.querySelectorAll("#dashboard-page, #main-top-header, .top-navbar, .top-header, .main-header");
+            for (var i = 0; i < homeContainers.length; i++) {
+                tagBackArrowsInside(homeContainers[i], "data-bapu-hide-home-back");
+            }
         } else {
             clearHideAttr("data-bapu-hide-home-back");
         }
+
+        updateGlobalBackFloat(false, false, onHome);
     }
 
     var scanTimer = null;
     function scheduleScan() {
         if (scanTimer) clearTimeout(scanTimer);
         scanTimer = setTimeout(function () {
+            cachedTabMarkers = null;
             scanTree(document.body);
             syncRobotWithBetSheet();
             watchBetSheetEdge();
@@ -929,7 +1140,11 @@
                         var m = mutations[i];
                         if (m.target === document.body && m.attributeName === "class") continue;
                         if (m.target && m.target.nodeType === 1) {
-                            if (m.target.id === "bapu-acc-top-header" || m.target.getAttribute("data-bapu-back-btn") === "1") {
+                            if (
+                                m.target.id === "bapu-acc-top-header" ||
+                                m.target.id === "bapu-global-back-float" ||
+                                m.target.getAttribute("data-bapu-back-btn") === "1"
+                            ) {
                                 continue;
                             }
                         }
