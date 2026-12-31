@@ -4,6 +4,7 @@
    2. Balanced, subtle Red + Pink mix (not too bright, not dark)
    3. Auto-themes any new page/popup/widget added in the future
    4. Safely preserves QR Scanner white box & WinGo colors
+   5. Auto-hides floating Robot icon whenever Betting Sheet opens
    ========================================================= */
 (function () {
     if (window._bapuMasterThemeV1Loaded) return;
@@ -37,6 +38,15 @@
             +   "--bapu-accent-grad:linear-gradient(95deg,#ff2e73 0%,#e11d48 55%,#c81e45 100%);"
             +   "--bapu-page-grad:radial-gradient(circle at 14% 8%,rgba(255,95,150,0.22) 0%,transparent 46%),radial-gradient(circle at 86% 88%,rgba(225,29,72,0.20) 0%,transparent 50%),linear-gradient(165deg,#330d1e 0%,#48142b 50%,#350d1e 100%);"
             +   "--bapu-card-grad:linear-gradient(155deg,#4c162e 0%,#3e1124 100%);"
+            + "}"
+
+            /* Auto-Hide Floating Robot Icon When Betting Sheet / Popup Is Open */
+            + "body.bapu-bet-open [data-bapu-robot-float='1']{"
+            +   "opacity:0!important;"
+            +   "visibility:hidden!important;"
+            +   "pointer-events:none!important;"
+            +   "transform:scale(0.8)!important;"
+            +   "transition:opacity 0.14s ease,transform 0.14s ease!important;"
             + "}"
 
             /* Whole App Base — Zero Black Anywhere */
@@ -87,7 +97,7 @@
             +   "box-shadow:0 -4px 18px rgba(45,6,22,0.45)!important;"
             + "}"
 
-            /* Auth Inputs, Cards & Modals (Upgrade #120509 / #240c14 -> Soft Red-Pink) */
+            /* Auth Inputs, Cards & Modals */
             + "html body #auth-page .input-combo-box > div:first-child,"
             + "html body #auth-page .custom-input-field{"
             +   "background:#451429!important;"
@@ -121,7 +131,7 @@
             +   "border:1px solid rgba(255,130,170,0.30)!important;"
             + "}"
 
-            /* Activity Page Cards & Bonus Details Button (Zero Black) */
+            /* Activity Page Cards & Bonus Details Button */
             + "html body #activity-page-view .act-bonus-detail-btn{"
             +   "background:linear-gradient(90deg,#521530,#3d1024)!important;"
             +   "border:1px solid rgba(255,180,205,0.42)!important;"
@@ -158,7 +168,7 @@
             +   "border-color:rgba(255,130,170,0.28)!important;"
             + "}"
 
-            /* Inputs, Selects, Textareas Globally (Smooth Original Look) */
+            /* Inputs, Selects, Textareas Globally */
             + "html body input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='file']):not([type='submit']):not([type='button']),"
             + "html body select,"
             + "html body textarea{"
@@ -213,7 +223,6 @@
         if (!c || c.a <= 0.15) return false;
         var max = Math.max(c.r, c.g, c.b);
         var min = Math.min(c.r, c.g, c.b);
-        // Pure black, near-black, dark charcoal, or dark grey (including #000..#262626 and old #120509..#240c14)
         if (max <= 38) return true;
         if (max <= 52 && (max - min) <= 14) return true;
         return false;
@@ -222,9 +231,9 @@
     function isProtectedElement(el) {
         if (!el || el.nodeType !== 1) return true;
         if (SKIP_TAGS[el.tagName]) return true;
+        if (el.getAttribute("data-bapu-robot-float") === "1") return true;
         var id = (el.id || "").toLowerCase();
         var cls = (typeof el.className === "string" ? el.className : "").toLowerCase();
-        // Protect QR boxes & WinGo color indicators
         if (id.indexOf("qr") !== -1 || cls.indexOf("qr") !== -1) return true;
         if (cls.indexOf("ball-") !== -1 || cls.indexOf("dot-") !== -1) return true;
         return false;
@@ -242,7 +251,6 @@
         }
         if (!cs) return;
 
-        // If element already has a colorful gradient/image, don't overwrite it
         if (cs.backgroundImage && cs.backgroundImage !== "none") {
             el.setAttribute("data-bapu-rp-ok", "1");
             return;
@@ -251,21 +259,18 @@
         var c = parseColor(cs.backgroundColor);
         if (!isBlackOrTooDark(c)) return;
 
-        // Semi-transparent modal/popup backdrop overlay (e.g. rgba(0,0,0,0.75))
         if (c.a < 0.94 && (cs.position === "fixed" || cs.position === "absolute")) {
             el.style.setProperty("background-color", "rgba(44, 8, 24, " + Math.min(0.78, Math.max(0.55, c.a)) + ")", "important");
             el.setAttribute("data-bapu-rp-ok", "1");
             return;
         }
 
-        // Inputs / form controls
         if (el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") {
             el.style.setProperty("background-color", "#3f1225", "important");
             el.setAttribute("data-bapu-rp-ok", "1");
             return;
         }
 
-        // Full-width / large page containers vs normal cards/rows
         var rect = el.getBoundingClientRect ? el.getBoundingClientRect() : { width: 0, height: 0 };
         var isLargePage = (rect.height > window.innerHeight * 0.72 && rect.width >= window.innerWidth * 0.9);
 
@@ -274,9 +279,7 @@
             el.style.setProperty("background-image", "var(--bapu-page-grad)", "important");
         } else {
             el.style.setProperty("background-color", "#46142a", "important");
-            if (cs.borderStyle === "none" || cs.borderWidth === "0px") {
-                // Keep layout clean without adding unwanted borders to tiny wrappers
-            } else {
+            if (cs.borderStyle !== "none" && cs.borderWidth !== "0px") {
                 var bc = parseColor(cs.borderTopColor);
                 if (isBlackOrTooDark(bc)) {
                     el.style.setProperty("border-color", "rgba(255, 130, 170, 0.28)", "important");
@@ -296,11 +299,130 @@
         }
     }
 
+    /* ----- 4. Auto-Hide Floating Robot Icon Over Betting Sheet & Popups ----- */
+    var cachedBetMarkers = null;
+    var lastBetOpenState = false;
+
+    function isElementVisibleOnScreen(el) {
+        if (!el || !document.body || !document.body.contains(el)) return false;
+        var rect = el.getBoundingClientRect();
+        if (rect.width < 10 || rect.height < 10) return false;
+        if (rect.bottom < 10 || rect.top > window.innerHeight - 10) return false;
+        if (rect.right < 10 || rect.left > window.innerWidth - 10) return false;
+        var cur = el;
+        while (cur && cur !== document.body && cur.nodeType === 1) {
+            var cs = window.getComputedStyle(cur);
+            if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.08) {
+                return false;
+            }
+            cur = cur.parentElement;
+        }
+        return true;
+    }
+
+    function tagRobotFloatButtons() {
+        if (!document.body) return;
+        var all = document.querySelectorAll("div, button, a, span");
+        for (var i = 0; i < all.length; i++) {
+            var el = all[i];
+            if (el.getAttribute("data-bapu-robot-float") === "1") continue;
+            var cs;
+            try { cs = window.getComputedStyle(el); } catch (e) { continue; }
+            if (cs.position !== "fixed") continue;
+
+            var rect = el.getBoundingClientRect();
+            if (rect.width < 28 || rect.width > 110 || rect.height < 28 || rect.height > 110) continue;
+            if (el.closest && el.closest(".bottom-nav, #bottom-nav-bar, nav")) continue;
+
+            var idCls = ((el.id || "") + " " + (typeof el.className === "string" ? el.className : "")).toLowerCase();
+            var onclk = (el.getAttribute("onclick") || "").toLowerCase();
+            var txt = (el.textContent || "").trim();
+
+            var hasRobotImg = false;
+            var imgs = el.querySelectorAll("img");
+            for (var k = 0; k < imgs.length; k++) {
+                var s = ((imgs[k].src || "") + " " + (imgs[k].alt || "")).toLowerCase();
+                if (s.indexOf("robot") !== -1 || s.indexOf("bot") !== -1 || s.indexOf("support") !== -1 || s.indexOf("service") !== -1) {
+                    hasRobotImg = true;
+                    break;
+                }
+            }
+
+            var isKnownRobot =
+                txt.indexOf("\uD83E\uDD16") !== -1 ||
+                hasRobotImg ||
+                onclk.indexOf("selfservice") !== -1 ||
+                onclk.indexOf("support") !== -1 ||
+                idCls.indexOf("robot") !== -1 ||
+                idCls.indexOf("support") !== -1 ||
+                idCls.indexOf("service") !== -1 ||
+                idCls.indexOf("cs-float") !== -1 ||
+                idCls.indexOf("bot-float") !== -1 ||
+                idCls.indexOf("float-bot") !== -1;
+
+            var br = parseFloat(cs.borderTopLeftRadius) || 0;
+            var isRightFloatCircle =
+                br >= 20 &&
+                rect.right > window.innerWidth * 0.65 &&
+                rect.bottom > window.innerHeight * 0.45 &&
+                rect.bottom < window.innerHeight - 30;
+
+            if (isKnownRobot || isRightFloatCircle) {
+                el.setAttribute("data-bapu-robot-float", "1");
+            }
+        }
+    }
+
+    function collectBetSheetMarkers() {
+        var found = [];
+        var candidates = document.querySelectorAll("label, span, button, div, p, a");
+        for (var i = 0; i < candidates.length; i++) {
+            var el = candidates[i];
+            if (el.children && el.children.length > 3) continue;
+            var txt = (el.textContent || "").trim().toLowerCase();
+            if (!txt || txt.length > 55) continue;
+            if (txt.indexOf("pre-sale rules") !== -1 || txt.indexOf("total amount") !== -1) {
+                found.push(el);
+            }
+        }
+        return found;
+    }
+
+    function isBetSheetOrPopupOpen() {
+        // 1. Check 3-step Welcome Popup / Language Modal
+        var pop3 = document.getElementById("bapu-3pop-overlay");
+        if (pop3 && pop3.classList.contains("open")) return true;
+        var langM = document.getElementById("bapu-lang-modal");
+        if (langM && langM.classList.contains("open")) return true;
+
+        // 2. Check Betting Sheet via live text markers ("Pre-sale rules" / "Total amount")
+        if (!cachedBetMarkers || cachedBetMarkers.length === 0 || !document.body.contains(cachedBetMarkers[0])) {
+            cachedBetMarkers = collectBetSheetMarkers();
+        }
+        for (var i = 0; i < cachedBetMarkers.length; i++) {
+            if (isElementVisibleOnScreen(cachedBetMarkers[i])) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    function syncRobotWithBetSheet() {
+        if (!document.body) return;
+        tagRobotFloatButtons();
+        var openNow = isBetSheetOrPopupOpen();
+        if (openNow !== lastBetOpenState) {
+            lastBetOpenState = openNow;
+            document.body.classList.toggle("bapu-bet-open", openNow);
+        }
+    }
+
     var scanTimer = null;
     function scheduleScan() {
         if (scanTimer) clearTimeout(scanTimer);
         scanTimer = setTimeout(function () {
             scanTree(document.body);
+            syncRobotWithBetSheet();
         }, 120);
     }
 
@@ -309,22 +431,35 @@
         injectMasterCSS();
         if (document.body) {
             scanTree(document.body);
+            syncRobotWithBetSheet();
+
+            // Instant reaction right after tapping any bet button or Cancel
+            document.addEventListener("click", function () {
+                setTimeout(syncRobotWithBetSheet, 30);
+                setTimeout(syncRobotWithBetSheet, 180);
+            }, true);
+
+            setInterval(syncRobotWithBetSheet, 250);
+
             if (window.MutationObserver) {
                 var obs = new MutationObserver(function (mutations) {
                     var needsScan = false;
+                    var needsRobotCheck = false;
                     for (var i = 0; i < mutations.length; i++) {
-                        if (mutations[i].addedNodes && mutations[i].addedNodes.length > 0) {
+                        var m = mutations[i];
+                        if (m.target === document.body && m.attributeName === "class") continue;
+                        if (m.addedNodes && m.addedNodes.length > 0) {
                             needsScan = true;
+                            needsRobotCheck = true;
                             break;
                         }
-                        if (mutations[i].type === "attributes" && mutations[i].target) {
-                            var t = mutations[i].target;
-                            if (t.nodeType === 1) {
-                                t.removeAttribute("data-bapu-rp-ok");
-                                needsScan = true;
-                            }
+                        if (m.type === "attributes" && m.target && m.target.nodeType === 1) {
+                            m.target.removeAttribute("data-bapu-rp-ok");
+                            needsScan = true;
+                            needsRobotCheck = true;
                         }
                     }
+                    if (needsRobotCheck) syncRobotWithBetSheet();
                     if (needsScan) scheduleScan();
                 });
                 obs.observe(document.body, {
