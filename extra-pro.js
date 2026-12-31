@@ -11,6 +11,18 @@
 (function () {
   // ==================== 0. GLOBAL BAPU CLUB ALERT POPUP ====================
   const popupCss = `
+    html, body { -webkit-tap-highlight-color: transparent; }
+    #bapu-wd-overlay, #bapu-wd-subscreen, #bapu-wd-allhist, .bwd-bank-list {
+      -webkit-overflow-scrolling: touch;
+      overscroll-behavior-y: contain;
+    }
+    #color-game-page, #dashboard-page, #activity-page-view, #promotion-page-view,
+    #wallet-page-view, #account-page-view {
+      -webkit-overflow-scrolling: touch;
+    }
+    button, .bwd-tab, .bwd-amt-btn, .bwd-main-btn, .bwd-saved-card, .bca-ok {
+      touch-action: manipulation;
+    }
     #bapu-custom-alert-bg {
       position: fixed; inset: 0; background: rgba(0,0,0,0.8);
       z-index: 9999999; display: none; align-items: center; justify-content: center; padding: 20px;
@@ -56,17 +68,28 @@
   window.alert = bapuAlert;
 
   // ==================== 0.5 PERMANENT LOCKED INVITE CODE ====================
-  function lockInviteCodeField() {
-    const DEFAULT_INVITE = "BAPU2027";
-    let urlCode = "";
-    try {
-      const params = new URLSearchParams(window.location.search);
-      urlCode = (params.get("ref") || params.get("invite") || params.get("code") || params.get("r") || "").trim();
-      if (urlCode) localStorage.setItem("bapu_locked_ref", urlCode);
-      else urlCode = localStorage.getItem("bapu_locked_ref") || "";
-    } catch (e) {}
+  const DEFAULT_INVITE = "BAPU2027";
+  let cachedInviteCode = "";
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const urlCode = (params.get("ref") || params.get("invite") || params.get("code") || params.get("r") || "").trim();
+    if (urlCode) {
+      localStorage.setItem("bapu_locked_ref", urlCode);
+      cachedInviteCode = urlCode;
+    } else {
+      cachedInviteCode = (localStorage.getItem("bapu_locked_ref") || "").trim() || DEFAULT_INVITE;
+    }
+  } catch (e) {
+    cachedInviteCode = DEFAULT_INVITE;
+  }
 
-    const finalCode = urlCode || DEFAULT_INVITE;
+  function lockInviteCodeField(force) {
+    if (document.hidden) return;
+    if (!force) {
+      const authEl = document.getElementById("auth-page");
+      if (authEl && window.getComputedStyle(authEl).display === "none") return;
+    }
+
     const inputs = document.querySelectorAll(
       '#reg-invite, #reg-invite-code, #invite-code, #inviteCode, input[name*="invite" i], input[placeholder*="invite" i], input[placeholder*="referral" i]'
     );
@@ -74,19 +97,167 @@
     inputs.forEach(function (inp) {
       if (!inp) return;
       if (!inp.value || inp.value.trim() === "") {
-        inp.value = finalCode;
+        inp.value = cachedInviteCode;
       }
-      inp.readOnly = true;
-      inp.setAttribute("readonly", "readonly");
-      inp.style.pointerEvents = "none";
-      inp.style.userSelect = "none";
-      inp.style.opacity = "0.88";
-      inp.tabIndex = -1;
+      if (inp.getAttribute("data-bapu-inv-locked") !== "1" || !inp.readOnly) {
+        inp.readOnly = true;
+        inp.setAttribute("readonly", "readonly");
+        inp.style.pointerEvents = "none";
+        inp.style.userSelect = "none";
+        inp.style.opacity = "0.88";
+        inp.tabIndex = -1;
+        inp.setAttribute("data-bapu-inv-locked", "1");
+      }
     });
   }
-  setInterval(lockInviteCodeField, 700);
+  setInterval(function () { lockInviteCodeField(false); }, 1500);
+
+  // ==================== HELPERS: NORMALIZE & SMART PASSWORD MATCH ====================
+  const PASS_KEYS = {
+    password: 1, pass: 1, pwd: 1,
+    loginpassword: 1, loginpass: 1, login_password: 1, login_pass: 1,
+    userpassword: 1, userpass: 1, user_password: 1, user_pass: 1,
+    passwd: 1, regpassword: 1, regpass: 1, reg_password: 1, reg_pass: 1,
+    accountpassword: 1, accountpass: 1, newpassword: 1, newpass: 1,
+    hashpass: 1, passhash: 1, p: 1
+  };
+
+  function normPhone(p) {
+    const d = String(p === undefined || p === null ? "" : p).replace(/\D/g, "");
+    return d.length >= 10 ? d.slice(-10) : d;
+  }
+
+  function safeDbKey(str) {
+    return Boolean(str && !/[.#$\[\]\/]/.test(str));
+  }
+
+  function normalizePass(v) {
+    if (v === undefined || v === null) return "";
+    return String(v)
+      .replace(/[\u200B-\u200D\uFEFF]/g, "")
+      .replace(/\u00A0/g, " ")
+      .trim();
+  }
+
+  function collectPassCandidates(obj, outSet) {
+    if (!obj || typeof obj !== "object") return;
+    Object.keys(obj).forEach(function (k) {
+      const kl = String(k).toLowerCase();
+      const val = obj[k];
+      if (PASS_KEYS[kl] && (typeof val === "string" || typeof val === "number")) {
+        const nv = normalizePass(val);
+        if (nv) outSet.add(nv);
+      } else if ((kl === "auth" || kl === "profile" || kl === "credentials" || kl === "account") && val && typeof val === "object") {
+        collectPassCandidates(val, outSet);
+      }
+    });
+  }
+
+  function sha256Hex(str) {
+    try {
+      if (!window.crypto || !window.crypto.subtle || typeof TextEncoder === "undefined") {
+        return Promise.resolve("");
+      }
+      return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(str)).then(function (buf) {
+        return Array.from(new Uint8Array(buf)).map(function (b) {
+          return b.toString(16).padStart(2, "0");
+        }).join("");
+      }).catch(function () { return ""; });
+    } catch (e) {
+      return Promise.resolve("");
+    }
+  }
+
+  function matchesCandidateSync(entered, set) {
+    if (!set || set.size === 0) return false;
+    const eLow = entered.toLowerCase();
+    let b64 = "";
+    try { b64 = btoa(unescape(encodeURIComponent(entered))); } catch (e) {}
+    for (const cand of set) {
+      if (entered === cand || eLow === cand.toLowerCase()) return true;
+      if (b64 && b64 === cand) return true;
+    }
+    return false;
+  }
+
+  function matchesCandidateAsync(entered, set) {
+    if (matchesCandidateSync(entered, set)) return Promise.resolve(true);
+    if (!set || set.size === 0) return Promise.resolve(false);
+    let hasHex64 = false;
+    for (const cand of set) {
+      if (/^[0-9a-f]{64}$/i.test(cand)) { hasHex64 = true; break; }
+    }
+    if (!hasHex64) return Promise.resolve(false);
+    return Promise.all([sha256Hex(entered), sha256Hex(entered.toLowerCase())]).then(function (hashes) {
+      for (const cand of set) {
+        const cLow = cand.toLowerCase();
+        if ((hashes[0] && hashes[0] === cLow) || (hashes[1] && hashes[1] === cLow)) return true;
+      }
+      return false;
+    });
+  }
+
+  function extractSessionInfo() {
+    let rawPhone = "", uid = "", email = "";
+    function readObj(obj) {
+      if (!obj || typeof obj !== "object") return;
+      if (!rawPhone && (obj.phone || obj.mobile)) rawPhone = String(obj.phone || obj.mobile).trim();
+      if (!uid && obj.uid) uid = String(obj.uid).trim();
+      if (!email && obj.email) email = String(obj.email).trim().toLowerCase();
+    }
+    try {
+      readObj(window.currentUser);
+      ["bapu_logged_phone", "loggedInUser", "bapu_user", "currentUser"].forEach(function (k) {
+        const val = localStorage.getItem(k);
+        if (!val) return;
+        const s = String(val).trim();
+        if (s.charAt(0) === "{") {
+          try { readObj(JSON.parse(s)); } catch (e) {}
+        } else if (!rawPhone && s.indexOf("@") === -1) {
+          rawPhone = s;
+        } else if (!email && s.indexOf("@") !== -1) {
+          email = s.toLowerCase();
+        }
+      });
+    } catch (e) {}
+    const uidEl = document.getElementById("acc-uid-val");
+    if (!uid && uidEl) {
+      const t = (uidEl.textContent || "").trim();
+      if (/^[0-9A-Za-z_-]{3,}$/.test(t)) uid = t;
+    }
+    return { rawPhone: rawPhone, clean10: normPhone(rawPhone), uid: uid, email: email };
+  }
+
+  function scoreUserMatch(k, u, s) {
+    if (!u || typeof u !== "object") return 0;
+    let score = 0;
+    if (s.rawPhone && k === s.rawPhone) score = Math.max(score, 5);
+    if (s.clean10 && k === s.clean10) score = Math.max(score, 4);
+    if (s.uid && u.uid !== undefined && String(u.uid).trim() === s.uid) score = Math.max(score, 4);
+    const up = normPhone(u.phone || u.mobile || "");
+    if (s.clean10 && up && up === s.clean10) score = Math.max(score, 3);
+    const ue = String(u.email || "").trim().toLowerCase();
+    if (s.email && ue && ue === s.email) score = Math.max(score, 2);
+    return score;
+  }
 
   // ==================== 1. SINGLE-USER GIFT CODE SYSTEM ====================
+  function fetchGiftPools(db) {
+    const paths = ["giftCodes", "gift_codes", "giftcodes", "redemptionCodes", "admin/giftCodes", "settings/giftCodes"];
+    return Promise.all(paths.map(function (p) {
+      return db.ref(p).once("value").then(function (s) { return s.val(); }).catch(function () { return null; });
+    })).then(function (vals) {
+      return {
+        giftCodes: vals[0],
+        gift_codes: vals[1],
+        giftcodes: vals[2],
+        redemptionCodes: vals[3],
+        admin: { giftCodes: vals[4] },
+        settings: { giftCodes: vals[5] }
+      };
+    });
+  }
+
   function patchGiftRedeem() {
     if (typeof window.openGiftModal !== "function" || window._bapuGiftPatched) return;
     window._bapuGiftPatched = true;
@@ -142,41 +313,75 @@
                 } catch (e) {}
                 bapuAlert("🎉 बधाई हो! आप सबसे पहले थे—₹" + amt + " Gift आपके वॉलेट में जुड़ गए हैं!");
                 window.openGiftModal();
+              }).catch(function () {
+                bapuAlert("नेटवर्क एरर, दोबारा कोशिश करें।");
               });
             });
-          });
+          }, { loadGiftPools: true });
         };
       }, 150);
     };
   }
 
-  // ==================== HELPER: GET CURRENT FIREBASE USER ====================
-  function getLoggedUser(cb) {
+  // ==================== HELPER: GET CURRENT FIREBASE USER (FAST TARGETED) ====================
+  function getLoggedUser(cb, opts) {
+    opts = opts || {};
     if (typeof firebase === "undefined" || !firebase.database) {
       return bapuAlert("सिस्टम लोड हो रहा है, कृपया 2 सेकंड बाद कोशिश करें।");
     }
-    let phone = "";
-    try {
-      if (window.currentUser && window.currentUser.phone) phone = window.currentUser.phone;
-      else if (localStorage.getItem("bapu_logged_phone")) phone = localStorage.getItem("bapu_logged_phone");
-      else if (localStorage.getItem("loggedInUser")) phone = localStorage.getItem("loggedInUser");
-    } catch (e) {}
-    const uidEl = document.getElementById("acc-uid-val");
-    const myUid = uidEl ? uidEl.innerText.trim() : "";
+    const session = extractSessionInfo();
+    if (!session.rawPhone && !session.uid && !session.email) {
+      return bapuAlert("कृपया पहले लॉगिन करें।");
+    }
 
     const db = firebase.database();
-    db.ref().once("value").then(function (snap) {
-      const root = snap.val() || {};
-      const all = root.users || {};
-      let foundKey = null, foundUser = null;
-      Object.keys(all).forEach(function (k) {
-        const u = all[k] || {};
-        if ((phone && (k === phone || u.phone === phone)) || (myUid && String(u.uid) === String(myUid))) {
-          foundKey = k; foundUser = u;
+
+    function findUserFast() {
+      const keysToTry = [];
+      if (safeDbKey(session.rawPhone)) keysToTry.push(session.rawPhone);
+      if (safeDbKey(session.clean10) && keysToTry.indexOf(session.clean10) === -1) keysToTry.push(session.clean10);
+
+      function tryNext(idx) {
+        if (idx >= keysToTry.length) {
+          return db.ref("users").once("value").then(function (snap) {
+            const all = snap.val() || {};
+            let bestKey = null, bestUser = null, bestScore = 0;
+            Object.keys(all).forEach(function (k) {
+              const u = all[k] || {};
+              const sc = scoreUserMatch(k, u, session);
+              if (sc > bestScore) {
+                bestScore = sc;
+                bestKey = k;
+                bestUser = u;
+              }
+            });
+            return bestKey && bestUser ? { key: bestKey, user: bestUser } : null;
+          });
         }
-      });
-      if (!foundKey || !foundUser) return bapuAlert("कृपया पहले लॉगिन करें।");
-      cb(db, foundKey, foundUser, root);
+        const k = keysToTry[idx];
+        return db.ref("users/" + k).once("value").then(function (snap) {
+          const val = snap.val();
+          if (val && typeof val === "object") {
+            const uidOk = !session.uid || val.uid === undefined || String(val.uid).trim() === session.uid;
+            if (uidOk) return { key: k, user: val };
+          }
+          return tryNext(idx + 1);
+        });
+      }
+      return tryNext(0);
+    }
+
+    const extraTask = opts.loadWithdrawals
+      ? db.ref("withdrawals").once("value").then(function (s) { return { withdrawals: s.val() || {} }; })
+      : opts.loadGiftPools
+        ? fetchGiftPools(db)
+        : Promise.resolve({});
+
+    Promise.all([findUserFast(), extraTask]).then(function (res) {
+      const found = res[0];
+      const rootData = res[1] || {};
+      if (!found || !found.key || !found.user) return bapuAlert("कृपया पहले लॉगिन करें।");
+      cb(db, found.key, found.user, rootData);
     }).catch(function () {
       bapuAlert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
     });
@@ -335,6 +540,7 @@
 
   let activeTab = "UPI";
   let wdAmount = 0;
+  let wdSubmitting = false;
   let cachedUser = null;
   let cachedKey = null;
   let cachedWithdrawals = [];
@@ -477,33 +683,109 @@
 
   // ==================== SMART PASSWORD CONFIRM MODAL ====================
   function openPasswordConfirm(onVerified) {
+    let checkingPass = false;
     wdModal.innerHTML = `
       <div class="bwd-modal-card">
         <div style="font-size:15px; font-weight:900; color:#ffd700; text-align:center;">👑 BAPU CLUB</div>
         <div style="font-size:14px; font-weight:800; color:#ffd1e0; text-align:center; margin-top:4px;">🔒 Confirm Login Password</div>
         <div style="font-size:11.5px; color:#d4aebc; text-align:center; margin:4px 0 12px 0;">सेव करने के लिए अपना रजिस्ट्रेशन वाला लॉगिन पासवर्ड डालें</div>
         <div class="bwd-pass-wrap">
-          <input type="password" id="bwd-confirm-pass-inp" placeholder="Enter your login password" autocomplete="off">
+          <input type="password" id="bwd-confirm-pass-inp" placeholder="Enter your login password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" onkeydown="if(event.key==='Enter'){event.preventDefault();window._bwdVerifyPass();}">
           <span style="cursor:pointer; font-size:18px;" onclick="const i=document.getElementById('bwd-confirm-pass-inp'); i.type=i.type==='password'?'text':'password';">👁️</span>
         </div>
         <div style="display:flex; gap:10px; margin-top:14px;">
           <button class="bwd-main-btn" style="margin:0; flex:1;" onclick="document.getElementById('bapu-wd-modal').style.display='none'">Cancel</button>
-          <button class="bwd-main-btn ready" style="margin:0; flex:1;" onclick="window._bwdVerifyPass()">Confirm</button>
+          <button id="bwd-confirm-pass-btn" class="bwd-main-btn ready" style="margin:0; flex:1;" onclick="window._bwdVerifyPass()">Confirm</button>
         </div>
       </div>
     `;
     wdModal.style.display = "flex";
+
     window._bwdVerifyPass = function () {
-      const entered = (document.getElementById("bwd-confirm-pass-inp").value || "").trim();
+      if (checkingPass) return;
+      const inp = document.getElementById("bwd-confirm-pass-inp");
+      const btn = document.getElementById("bwd-confirm-pass-btn");
+      const entered = normalizePass(inp ? inp.value : "");
       if (!entered) return bapuAlert("कृपया पासवर्ड डालें!");
 
-      const u = cachedUser || {};
-      const realPass = String(u.password || u.pass || u.pwd || u.loginPassword || "").trim();
-      if (realPass && entered !== realPass && entered.toLowerCase() !== realPass.toLowerCase()) {
-        return bapuAlert("❌ गलत पासवर्ड! कृपया सही लॉगिन पासवर्ड डालें (👁️ दबाकर चेक करें)।");
+      function setBusy(busy) {
+        checkingPass = busy;
+        if (btn) {
+          btn.disabled = busy;
+          btn.textContent = busy ? "Checking..." : "Confirm";
+        }
       }
-      wdModal.style.display = "none";
-      onVerified();
+
+      function succeed() {
+        setBusy(false);
+        if (wdModal.style.display === "none") return;
+        wdModal.style.display = "none";
+        onVerified();
+      }
+
+      function fail(hasAnyStoredPass) {
+        setBusy(false);
+        if (wdModal.style.display === "none") return;
+        if (!hasAnyStoredPass) {
+          wdModal.style.display = "none";
+          return onVerified();
+        }
+        bapuAlert("❌ गलत पासवर्ड! कृपया सही लॉगिन पासवर्ड डालें (👁️ दबाकर चेक करें)।");
+      }
+
+      setBusy(true);
+
+      const candSet = new Set();
+      const baseSession = extractSessionInfo();
+      const matchSession = {
+        rawPhone: (cachedKey && !String(cachedKey).includes("@")) ? String(cachedKey) : baseSession.rawPhone,
+        clean10: normPhone((cachedUser && (cachedUser.phone || cachedUser.mobile)) || baseSession.clean10 || cachedKey || ""),
+        uid: (cachedUser && cachedUser.uid !== undefined) ? String(cachedUser.uid).trim() : baseSession.uid,
+        email: ((cachedUser && cachedUser.email) ? String(cachedUser.email).trim().toLowerCase() : baseSession.email)
+      };
+
+      collectPassCandidates(cachedUser, candSet);
+      if (window.currentUser && scoreUserMatch(String(cachedKey || ""), window.currentUser, matchSession) > 0) {
+        collectPassCandidates(window.currentUser, candSet);
+      }
+
+      matchesCandidateAsync(entered, candSet).then(function (ok) {
+        if (ok) return succeed();
+        if (typeof firebase === "undefined" || !firebase.database) {
+          return fail(candSet.size > 0);
+        }
+        const db = firebase.database();
+
+        const freshSingle = safeDbKey(cachedKey)
+          ? db.ref("users/" + cachedKey).once("value").then(function (s) { return s.val(); }).catch(function () { return null; })
+          : Promise.resolve(null);
+
+        return freshSingle.then(function (freshUser) {
+          if (freshUser && typeof freshUser === "object") {
+            cachedUser = freshUser;
+            collectPassCandidates(freshUser, candSet);
+          }
+          return matchesCandidateAsync(entered, candSet);
+        }).then(function (ok2) {
+          if (ok2) return succeed();
+          return db.ref("users").once("value").then(function (snap) {
+            const all = snap.val() || {};
+            Object.keys(all).forEach(function (k) {
+              const u = all[k];
+              if (u && scoreUserMatch(k, u, matchSession) > 0) {
+                collectPassCandidates(u, candSet);
+              }
+            });
+            return matchesCandidateAsync(entered, candSet);
+          }).then(function (ok3) {
+            if (ok3) return succeed();
+            return fail(candSet.size > 0);
+          });
+        });
+      }).catch(function () {
+        setBusy(false);
+        bapuAlert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
+      });
     };
   }
 
@@ -685,6 +967,8 @@
         wdSub.style.display = "none";
         bapuAlert("✅ आपकी पेमेंट डिटेल सुरक्षित रूप से सेव हो गई है!");
         renderWithdrawMain();
+      }).catch(function () {
+        bapuAlert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
       });
     });
   };
@@ -708,6 +992,7 @@
   };
 
   window._bwdSubmit = function () {
+    if (wdSubmitting) return;
     const u = cachedUser || {};
     const bal = Number(u.balance || 0);
     if (wdAmount < 100) return bapuAlert("कम से कम ₹100 का विड्रॉल अमाउंट डालें!");
@@ -729,6 +1014,7 @@
     const nowStr = new Date().toLocaleString();
     const orderNo = "WD" + Date.now() + Math.floor(Math.random() * 90 + 10);
     const db = firebase.database();
+    wdSubmitting = true;
 
     db.ref("users/" + cachedKey).update({ balance: newBal }).then(function () {
       return db.ref("withdrawals").push({
@@ -742,12 +1028,16 @@
         status: "Pending"
       });
     }).then(function () {
+      wdSubmitting = false;
       cachedUser.balance = newBal;
       if (window.currentUser) window.currentUser.balance = newBal;
       if (typeof window.updateAllBalanceDisplays === "function") window.updateAllBalanceDisplays();
       wdAmount = 0;
       bapuAlert("✅ विड्रॉल रिक्वेस्ट (" + orderNo + ") सबमिट हो गई है! जल्द ही पेमेंट भेज दिया जाएगा।");
       window.openWithdrawPage();
+    }).catch(function () {
+      wdSubmitting = false;
+      bapuAlert("नेटवर्क एरर, कृपया दोबारा कोशिश करें।");
     });
   };
 
@@ -763,11 +1053,17 @@
       getLoggedUser(function (db, foundKey, u, root) {
         cachedKey = foundKey;
         cachedUser = u;
+        const myPhone10 = normPhone(u.phone || foundKey);
         const allW = root.withdrawals || {};
         const list = [];
         Object.keys(allW).forEach(function (k) {
           const w = allW[k] || {};
-          if (String(w.phone) === String(u.phone || foundKey) || String(w.user) === String(foundKey)) {
+          const wPhone10 = normPhone(w.phone || "");
+          if (
+            String(w.phone) === String(u.phone || foundKey) ||
+            String(w.user) === String(foundKey) ||
+            (myPhone10 && wPhone10 && wPhone10 === myPhone10)
+          ) {
             list.push({
               amount: w.amount,
               method: w.method || "UPI",
@@ -782,16 +1078,16 @@
         wdOverlay.style.display = "block";
         wdOverlay.scrollTop = 0;
         renderWithdrawMain();
-      });
+      }, { loadWithdrawals: true });
     };
   }
 
   if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", function () { lockInviteCodeField(); patchGiftRedeem(); hookWithdraw(); });
+    document.addEventListener("DOMContentLoaded", function () { lockInviteCodeField(true); patchGiftRedeem(); hookWithdraw(); });
   } else {
-    lockInviteCodeField(); patchGiftRedeem(); hookWithdraw();
+    lockInviteCodeField(true); patchGiftRedeem(); hookWithdraw();
   }
-  setTimeout(function () { lockInviteCodeField(); patchGiftRedeem(); hookWithdraw(); }, 900);
+  setTimeout(function () { lockInviteCodeField(true); patchGiftRedeem(); hookWithdraw(); }, 900);
 })();
 
 /* =========================================================
@@ -801,6 +1097,11 @@
   const MAX_ROWS_PER_PAGE = 10;
   const FIFTEEN_MIN_MS = 15 * 60 * 1000;
   let isWingoPageOpen = false;
+  let lastCdVisible = false;
+  let lastCdSec = "";
+  let lastTbodySig = "";
+  let lastMyCardsSig = "";
+  let lastMyPgText = "";
 
   // 1. Naya countdown.mp3 + WinGo mein purana beep band
   const cdAudio = new Audio("countdown.mp3");
@@ -839,8 +1140,8 @@
     document.removeEventListener("touchstart", unlockAudio);
     document.removeEventListener("click", unlockAudio);
   }
-  document.addEventListener("touchstart", unlockAudio, { once: true });
-  document.addEventListener("click", unlockAudio, { once: true });
+  document.addEventListener("touchstart", unlockAudio, { once: true, passive: true });
+  document.addEventListener("click", unlockAudio, { once: true, passive: true });
 
   // 2. CSS: Colored Numbers aur Glowing Red-Pink Betting Box Countdown
   const wgCss = `
@@ -909,18 +1210,20 @@
   cdBox.innerHTML = `<div class="bwg-cd-card"><span class="bwg-cd-num">0</span></div><div class="bwg-cd-card"><span id="bwg-cd-sec" class="bwg-cd-num">5</span></div>`;
 
   function enforceWingoV6() {
-    const wingoPage = document.getElementById("color-game-page");
-    const betPanel = document.getElementById("betting-controls-area");
+    if (document.hidden) {
+      isWingoPageOpen = false;
+      return;
+    }
 
-    const isWingoVisible = Boolean(
-      wingoPage &&
-      wingoPage.offsetParent !== null &&
-      !document.hidden
-    );
+    const wingoPage = document.getElementById("color-game-page");
+    const isWingoVisible = Boolean(wingoPage && wingoPage.offsetParent !== null);
     isWingoPageOpen = isWingoVisible;
 
     if (!isWingoVisible) {
-      cdBox.style.display = "none";
+      if (lastCdVisible) {
+        cdBox.style.display = "none";
+        lastCdVisible = false;
+      }
       if (!cdAudio.paused || cdAudioPlayedForRound) {
         cdAudio.pause();
         cdAudio.currentTime = 0;
@@ -930,6 +1233,7 @@
     }
 
     // 1. Betting box ke andar 0 5 countdown attach karein
+    const betPanel = document.getElementById("betting-controls-area");
     if (betPanel && cdBox.parentElement !== betPanel) {
       if (window.getComputedStyle(betPanel).position === "static") {
         betPanel.style.position = "relative";
@@ -941,63 +1245,105 @@
     const clockEl = document.getElementById("timer-clock-text");
     let foundTimerSec = -1;
     if (clockEl) {
-      const cleanTime = (clockEl.innerText || "").replace(/\s+/g, "");
+      const cleanTime = (clockEl.textContent || "").replace(/\s+/g, "");
       const m = cleanTime.match(/^00:(\d{2})$/);
       if (m) foundTimerSec = Number(m[1]);
     }
 
     if (foundTimerSec >= 0 && foundTimerSec <= 5) {
-      const secEl = cdBox.querySelector("#bwg-cd-sec");
-      if (secEl) secEl.innerText = String(foundTimerSec);
-      cdBox.style.display = "flex";
+      const sStr = String(foundTimerSec);
+      if (sStr !== lastCdSec) {
+        const secEl = cdBox.querySelector("#bwg-cd-sec");
+        if (secEl) secEl.textContent = sStr;
+        lastCdSec = sStr;
+      }
+      if (!lastCdVisible) {
+        cdBox.style.display = "flex";
+        lastCdVisible = true;
+      }
       if (!cdAudioPlayedForRound) {
         cdAudioPlayedForRound = true;
         cdAudio.currentTime = 0;
         origAudioPlay.call(cdAudio).catch(function () {});
       }
     } else {
-      cdBox.style.display = "none";
+      if (lastCdVisible) {
+        cdBox.style.display = "none";
+        lastCdVisible = false;
+      }
       if (foundTimerSec > 5) {
         cdAudioPlayedForRound = false;
       }
     }
 
-    // 3. Game History: 10 rows + Original Colored Numbers
+    // 3. Game History: 10 rows + Original Colored Numbers (updates only when changed)
     const tbody = document.getElementById("game-his-tbody");
     if (tbody) {
       const rows = tbody.children;
-      for (let i = 0; i < rows.length; i++) {
-        rows[i].style.display = i < MAX_ROWS_PER_PAGE ? "" : "none";
-        const numTd = rows[i].children[1];
-        if (numTd) {
-          const n = (numTd.innerText || "").trim();
-          numTd.classList.remove("bwg-num-red", "bwg-num-green", "bwg-num-zero", "bwg-num-five");
-          if (n === "0") numTd.classList.add("bwg-num-zero");
-          else if (n === "5") numTd.classList.add("bwg-num-five");
-          else if (["2", "4", "6", "8"].includes(n)) numTd.classList.add("bwg-num-red");
-          else if (/^[1379]$/.test(n)) numTd.classList.add("bwg-num-green");
+      const len = rows.length;
+      const r0 = len > 0 ? (rows[0].textContent || "").slice(0, 32) : "";
+      const r1 = len > 1 ? (rows[1].textContent || "").slice(0, 32) : "";
+      const sig = len + "|" + r0 + "|" + r1;
+      if (sig !== lastTbodySig) {
+        lastTbodySig = sig;
+        for (let i = 0; i < len; i++) {
+          const row = rows[i];
+          const tDisp = i < MAX_ROWS_PER_PAGE ? "" : "none";
+          if (row.style.display !== tDisp) row.style.display = tDisp;
+          const numTd = row.children[1];
+          if (numTd) {
+            const n = (numTd.textContent || "").trim();
+            if (numTd.getAttribute("data-bwg-num") !== n) {
+              numTd.setAttribute("data-bwg-num", n);
+              numTd.classList.remove("bwg-num-red", "bwg-num-green", "bwg-num-zero", "bwg-num-five");
+              if (n === "0") numTd.classList.add("bwg-num-zero");
+              else if (n === "5") numTd.classList.add("bwg-num-five");
+              else if (n === "2" || n === "4" || n === "6" || n === "8") numTd.classList.add("bwg-num-red");
+              else if (/^[1379]$/.test(n)) numTd.classList.add("bwg-num-green");
+            }
+          }
         }
       }
     }
 
-    // 4. My History: 10 rows + "last 15 minutes" text + 1/50
+    // 4. My History: 10 rows + "last 15 minutes" text (no innerHTML wipe) + 1/50
     const myCards = document.getElementById("my-his-cards-list");
     if (myCards) {
-      if (myCards.innerText && myCards.innerText.includes("last 5 minutes")) {
-        myCards.innerHTML = myCards.innerHTML.replace("last 5 minutes", "last 15 minutes");
-      }
       const items = myCards.children;
-      for (let i = 0; i < items.length; i++) {
-        items[i].style.display = i < MAX_ROWS_PER_PAGE ? "" : "none";
+      const mLen = items.length;
+      const mSig = mLen + "|" + (mLen === 0 ? (myCards.textContent || "").slice(0, 60) : (items[0].textContent || "").slice(0, 32));
+      if (mSig !== lastMyCardsSig) {
+        lastMyCardsSig = mSig;
+        if (window.NodeFilter && document.createTreeWalker) {
+          const walker = document.createTreeWalker(myCards, NodeFilter.SHOW_TEXT, null, false);
+          let node;
+          while ((node = walker.nextNode())) {
+            if (node.nodeValue && node.nodeValue.indexOf("last 5 minutes") !== -1) {
+              node.nodeValue = node.nodeValue.replace(/last 5 minutes/g, "last 15 minutes");
+            }
+          }
+        }
+        for (let i = 0; i < mLen; i++) {
+          const tDisp = i < MAX_ROWS_PER_PAGE ? "" : "none";
+          if (items[i].style.display !== tDisp) items[i].style.display = tDisp;
+        }
       }
     }
+
     const myPg = document.getElementById("my-page-disp");
-    if (myPg && myPg.innerText.trim() === "1/1") {
-      myPg.innerText = "1/50";
+    if (myPg) {
+      const pt = (myPg.textContent || "").trim();
+      if (pt === "1/1" && lastMyPgText !== "1/50") {
+        myPg.textContent = "1/50";
+        lastMyPgText = "1/50";
+      } else {
+        lastMyPgText = pt;
+      }
     }
   }
 
   function cleanOldBetHistory() {
+    if (document.hidden) return;
     const now = Date.now();
     ["bapu_my_bets", "wingo_my_history", "myBetHistory"].forEach(function (key) {
       try {
@@ -1019,7 +1365,8 @@
   setInterval(enforceWingoV6, 250);
   setInterval(cleanOldBetHistory, 30000);
 })();
-/* === Fixed Bottom Nav & Home-Only Header Fix === */
+
+/* === Fixed Bottom Nav & Home-Only Header Fix (Smooth Optimized) === */
 (function () {
     if (window._bapuLayoutFixLoaded) return;
     window._bapuLayoutFixLoaded = true;
@@ -1033,6 +1380,15 @@
     var cachedHomeMarker = null;
     var cachedBot = null;
     var origBodyPadBottom = null;
+
+    var lastNavShow = null;
+    var lastHeaderShow = null;
+    var lastBodyPad = null;
+    var lastBotBottom = null;
+    var lastNavSearchAt = 0;
+    var lastHeaderSearchAt = 0;
+    var lastMarkerSearchAt = 0;
+    var lastBotSearchAt = 0;
 
     function isIgnoredContainer(el) {
         if (!el || !el.closest) return false;
@@ -1190,6 +1546,7 @@
             };
             document.body.appendChild(nav);
             navMoved = true;
+            nav._bapuNavLocked = false;
             var csAfter = window.getComputedStyle(nav);
             if (csAfter.display !== saved.display) nav.style.setProperty('display', saved.display, 'important');
             if (csAfter.backgroundImage === 'none' && saved.bgImage && saved.bgImage !== 'none') {
@@ -1205,22 +1562,29 @@
             if (saved.padding) nav.style.setProperty('padding', saved.padding, 'important');
         }
 
-        nav.style.setProperty('position', 'fixed', 'important');
-        nav.style.setProperty('bottom', '0px', 'important');
-        nav.style.setProperty('left', '50%', 'important');
-        nav.style.setProperty('right', 'auto', 'important');
-        nav.style.setProperty('transform', 'translateX(-50%)', 'important');
-        nav.style.setProperty('width', '100%', 'important');
-        nav.style.setProperty('max-width', '480px', 'important');
-        nav.style.setProperty('box-sizing', 'border-box', 'important');
-        nav.style.setProperty('z-index', '9998', 'important');
-        nav.style.setProperty('overflow', 'visible', 'important');
-        nav.style.setProperty('margin', '0', 'important');
+        if (!nav._bapuNavLocked || nav.style.position !== 'fixed') {
+            nav.style.setProperty('position', 'fixed', 'important');
+            nav.style.setProperty('bottom', '0px', 'important');
+            nav.style.setProperty('left', '50%', 'important');
+            nav.style.setProperty('right', 'auto', 'important');
+            nav.style.setProperty('transform', 'translateX(-50%)', 'important');
+            nav.style.setProperty('width', '100%', 'important');
+            nav.style.setProperty('max-width', '480px', 'important');
+            nav.style.setProperty('box-sizing', 'border-box', 'important');
+            nav.style.setProperty('z-index', '9998', 'important');
+            nav.style.setProperty('overflow', 'visible', 'important');
+            nav.style.setProperty('margin', '0', 'important');
+            nav._bapuNavLocked = true;
+        }
     }
 
-    function nudgeFloatingBot(nav) {
-        if (cachedBot && !document.body.contains(cachedBot)) cachedBot = null;
-        if (!cachedBot) {
+    function nudgeFloatingBot(nav, now, force) {
+        if (cachedBot && !document.body.contains(cachedBot)) {
+            cachedBot = null;
+            lastBotBottom = null;
+        }
+        if (!cachedBot && (force || now - lastBotSearchAt > 2000)) {
+            lastBotSearchAt = now;
             var list = document.querySelectorAll('div, button, a');
             for (var i = 0; i < list.length; i++) {
                 var el = list[i];
@@ -1235,13 +1599,15 @@
                 }
             }
         }
-        if (cachedBot) {
+        if (cachedBot && lastBotBottom !== '96px') {
             cachedBot.style.setProperty('bottom', '96px', 'important');
+            lastBotBottom = '96px';
         }
     }
 
-    function applyFixes() {
-        if (!document.body) return;
+    function applyFixes(force) {
+        if (!document.body || document.hidden) return;
+        var now = Date.now();
         if (origBodyPadBottom === null) {
             origBodyPadBottom = document.body.style.paddingBottom || '';
         }
@@ -1250,25 +1616,45 @@
             cachedNav = null;
             navOrigParent = null;
             navMoved = false;
+            lastNavShow = null;
         }
-        if (cachedHeader && !document.body.contains(cachedHeader)) cachedHeader = null;
-        if (cachedHomeMarker && !document.body.contains(cachedHomeMarker)) cachedHomeMarker = null;
+        if (cachedHeader && !document.body.contains(cachedHeader)) {
+            cachedHeader = null;
+            lastHeaderShow = null;
+        }
+        if (cachedHomeMarker && !document.body.contains(cachedHomeMarker)) {
+            cachedHomeMarker = null;
+        }
 
-        if (!cachedNav) cachedNav = findBottomNav();
-        if (!cachedHeader) cachedHeader = findTopHeader();
-        if (!cachedHomeMarker) cachedHomeMarker = findHomeMarker();
+        if (!cachedNav && (force || now - lastNavSearchAt > 1200)) {
+            lastNavSearchAt = now;
+            cachedNav = findBottomNav();
+        }
+        if (!cachedHeader && (force || now - lastHeaderSearchAt > 1200)) {
+            lastHeaderSearchAt = now;
+            cachedHeader = findTopHeader();
+        }
+        if (!cachedHomeMarker && (force || now - lastMarkerSearchAt > 1200)) {
+            lastMarkerSearchAt = now;
+            cachedHomeMarker = findHomeMarker();
+        }
 
         if (cachedNav) {
             lockNav(cachedNav);
             var showNav = navMoved ? isElemVisible(navOrigParent) : isElemVisible(cachedNav);
-            if (navMoved) {
+            if (navMoved && showNav !== lastNavShow) {
                 cachedNav.style.setProperty('display', showNav ? navOrigDisplay : 'none', 'important');
+                lastNavShow = showNav;
             }
             if (showNav) {
-                document.body.style.setProperty('padding-bottom', '105px', 'important');
-                nudgeFloatingBot(cachedNav);
-            } else {
+                if (lastBodyPad !== '105px') {
+                    document.body.style.setProperty('padding-bottom', '105px', 'important');
+                    lastBodyPad = '105px';
+                }
+                nudgeFloatingBot(cachedNav, now, force);
+            } else if (lastBodyPad !== origBodyPadBottom) {
                 document.body.style.paddingBottom = origBodyPadBottom;
+                lastBodyPad = origBodyPadBottom;
             }
         }
 
@@ -1277,23 +1663,23 @@
                 var hd = window.getComputedStyle(cachedHeader).display;
                 headerOrigDisplay = (hd && hd !== 'none') ? hd : 'flex';
             }
-            if (isElemVisible(cachedHomeMarker)) {
-                cachedHeader.style.setProperty('display', headerOrigDisplay, 'important');
-            } else {
-                cachedHeader.style.setProperty('display', 'none', 'important');
+            var showHdr = isElemVisible(cachedHomeMarker);
+            if (showHdr !== lastHeaderShow) {
+                cachedHeader.style.setProperty('display', showHdr ? headerOrigDisplay : 'none', 'important');
+                lastHeaderShow = showHdr;
             }
         }
     }
 
     if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', applyFixes);
+        document.addEventListener('DOMContentLoaded', function () { applyFixes(true); });
     } else {
-        applyFixes();
+        applyFixes(true);
     }
-    window.addEventListener('load', applyFixes);
+    window.addEventListener('load', function () { applyFixes(true); });
     document.addEventListener('click', function () {
-        setTimeout(applyFixes, 40);
-        setTimeout(applyFixes, 180);
-    });
-    setInterval(applyFixes, 300);
+        setTimeout(function () { applyFixes(true); }, 40);
+        setTimeout(function () { applyFixes(true); }, 180);
+    }, { passive: true });
+    setInterval(function () { applyFixes(false); }, 450);
 })();
