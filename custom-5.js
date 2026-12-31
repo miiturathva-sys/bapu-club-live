@@ -5,6 +5,8 @@
    3. Auto-themes any new page/popup/widget added in the future
    4. Safely preserves QR Scanner white box & WinGo colors
    5. Auto-hides floating Robot icon whenever Betting Sheet opens
+   6. Auto-refreshes WinGo Betting Sheet back to ₹1 (1 / 1 / X1)
+      after every bet & every time any number/color is tapped
    ========================================================= */
 (function () {
     if (window._bapuMasterThemeV1Loaded) return;
@@ -389,13 +391,11 @@
     }
 
     function isBetSheetOrPopupOpen() {
-        // 1. Check 3-step Welcome Popup / Language Modal
         var pop3 = document.getElementById("bapu-3pop-overlay");
         if (pop3 && pop3.classList.contains("open")) return true;
         var langM = document.getElementById("bapu-lang-modal");
         if (langM && langM.classList.contains("open")) return true;
 
-        // 2. Check Betting Sheet via live text markers ("Pre-sale rules" / "Total amount")
         if (!cachedBetMarkers || cachedBetMarkers.length === 0 || !document.body.contains(cachedBetMarkers[0])) {
             cachedBetMarkers = collectBetSheetMarkers();
         }
@@ -417,29 +417,204 @@
         }
     }
 
+    /* ----- 5. Auto-Refresh WinGo Betting Sheet (Always Fresh ₹1 / Qty 1 / X1) ----- */
+    var lastBetSheetResetAt = 0;
+    var lastBetSheetWasVisible = false;
+
+    function isBetModalVisible() {
+        var sheet = document.getElementById("bet-modal-sheet");
+        if (!sheet) return false;
+        var cs;
+        try { cs = window.getComputedStyle(sheet); } catch (e) { return false; }
+        return cs.display !== "none" && cs.visibility !== "hidden" && parseFloat(cs.opacity) > 0.05;
+    }
+
+    function resetBettingSheet() {
+        var sheet = document.getElementById("bet-modal-sheet");
+        if (!sheet) return;
+        lastBetSheetResetAt = Date.now();
+
+        var clickables = sheet.querySelectorAll("[onclick], button, div, span");
+
+        // 1. Reset Balance chip back to 1
+        var chip1 = null;
+        for (var i = 0; i < clickables.length; i++) {
+            var oc = clickables[i].getAttribute("onclick") || "";
+            if (/setBaseBal\(\s*1\b/.test(oc)) {
+                chip1 = clickables[i];
+                break;
+            }
+        }
+        if (!chip1) {
+            for (var i2 = 0; i2 < clickables.length; i2++) {
+                var t1 = (clickables[i2].textContent || "").trim();
+                if (t1 === "1" && clickables[i2].children.length === 0 && clickables[i2].id !== "bet-qty") {
+                    chip1 = clickables[i2];
+                    break;
+                }
+            }
+        }
+        if (typeof window.setBaseBal === "function") {
+            try {
+                if (chip1) window.setBaseBal(1, chip1);
+                else window.setBaseBal(1, document.createElement("span"));
+            } catch (e) {}
+        }
+
+        // 2. Reset Multiplier chip back to X1
+        var mult1 = null;
+        for (var j = 0; j < clickables.length; j++) {
+            var oc2 = clickables[j].getAttribute("onclick") || "";
+            if (/setMult\(\s*1\b/.test(oc2)) {
+                mult1 = clickables[j];
+                break;
+            }
+        }
+        if (!mult1) {
+            for (var j2 = 0; j2 < clickables.length; j2++) {
+                var t2 = (clickables[j2].textContent || "").trim().toUpperCase();
+                if (t2 === "X1" && clickables[j2].children.length === 0) {
+                    mult1 = clickables[j2];
+                    break;
+                }
+            }
+        }
+        if (typeof window.setMult === "function") {
+            try {
+                if (mult1) window.setMult(1, mult1);
+                else window.setMult(1, document.createElement("span"));
+            } catch (e) {}
+        }
+
+        // 3. Reset Quantity back to 1 safely
+        var qtyEl = document.getElementById("bet-qty");
+        function readQty() {
+            if (!qtyEl) return 1;
+            var raw = (qtyEl.tagName === "INPUT") ? qtyEl.value : qtyEl.textContent;
+            var n = parseInt(String(raw || "1").replace(/[^\d]/g, ""), 10);
+            return isNaN(n) ? 1 : n;
+        }
+        if (typeof window.changeQty === "function") {
+            var curQ = readQty();
+            if (curQ > 1) {
+                try { window.changeQty(-(curQ - 1)); } catch (e) {}
+                var guard = 0;
+                while (readQty() > 1 && guard < 200) {
+                    try { window.changeQty(-1); } catch (e) { break; }
+                    guard++;
+                }
+            }
+        }
+
+        // 4. Keep Pre-sale rules checkbox checked for instant next bet
+        var cbs = sheet.querySelectorAll('input[type="checkbox"]');
+        for (var c = 0; c < cbs.length; c++) {
+            cbs[c].checked = true;
+        }
+
+        // 5. Recalculate Total Amount display (₹1.00)
+        if (typeof window.updateTotalBetCalc === "function") {
+            try { window.updateTotalBetCalc(); } catch (e) {}
+        }
+    }
+
+    function hookWinGoBettingReset() {
+        // Wrap openBetSheet: always refresh sheet cleanly when any number/color/Big/Small is tapped
+        if (typeof window.openBetSheet === "function" && !window.openBetSheet._bapuResetWrapped) {
+            var origOpen = window.openBetSheet;
+            var wrappedOpen = function () {
+                var res = origOpen.apply(this, arguments);
+                resetBettingSheet();
+                lastBetSheetWasVisible = isBetModalVisible();
+                syncRobotWithBetSheet();
+                return res;
+            };
+            wrappedOpen._bapuResetWrapped = true;
+            window.openBetSheet = wrappedOpen;
+        }
+
+        // Wrap confirmBetSubmit: submit chosen bet first, then reset cleanly once sheet closes
+        if (typeof window.confirmBetSubmit === "function" && !window.confirmBetSubmit._bapuResetWrapped) {
+            var origConfirm = window.confirmBetSubmit;
+            var wrappedConfirm = function () {
+                var res = origConfirm.apply(this, arguments);
+                if (!isBetModalVisible()) {
+                    resetBettingSheet();
+                    lastBetSheetWasVisible = false;
+                }
+                setTimeout(function () {
+                    if (!isBetModalVisible()) {
+                        resetBettingSheet();
+                        lastBetSheetWasVisible = false;
+                    }
+                    syncRobotWithBetSheet();
+                }, 80);
+                return res;
+            };
+            wrappedConfirm._bapuResetWrapped = true;
+            window.confirmBetSubmit = wrappedConfirm;
+        }
+
+        // Wrap closeBetSheet: reset cleanly when user taps Cancel / closes sheet
+        if (typeof window.closeBetSheet === "function" && !window.closeBetSheet._bapuResetWrapped) {
+            var origClose = window.closeBetSheet;
+            var wrappedClose = function () {
+                var res = origClose.apply(this, arguments);
+                resetBettingSheet();
+                lastBetSheetWasVisible = false;
+                syncRobotWithBetSheet();
+                return res;
+            };
+            wrappedClose._bapuResetWrapped = true;
+            window.closeBetSheet = wrappedClose;
+        }
+    }
+
+    function watchBetSheetEdge() {
+        hookWinGoBettingReset();
+        var visNow = isBetModalVisible();
+        if (visNow && !lastBetSheetWasVisible) {
+            if (Date.now() - lastBetSheetResetAt > 350) {
+                resetBettingSheet();
+            }
+        }
+        lastBetSheetWasVisible = visNow;
+    }
+
     var scanTimer = null;
     function scheduleScan() {
         if (scanTimer) clearTimeout(scanTimer);
         scanTimer = setTimeout(function () {
             scanTree(document.body);
             syncRobotWithBetSheet();
+            watchBetSheetEdge();
         }, 120);
     }
 
     function initMasterTheme() {
         setBrowserThemeColor();
         injectMasterCSS();
+        hookWinGoBettingReset();
         if (document.body) {
             scanTree(document.body);
             syncRobotWithBetSheet();
+            watchBetSheetEdge();
 
-            // Instant reaction right after tapping any bet button or Cancel
             document.addEventListener("click", function () {
-                setTimeout(syncRobotWithBetSheet, 30);
-                setTimeout(syncRobotWithBetSheet, 180);
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                }, 30);
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                }, 180);
             }, true);
 
-            setInterval(syncRobotWithBetSheet, 250);
+            setInterval(function () {
+                syncRobotWithBetSheet();
+                watchBetSheetEdge();
+            }, 250);
 
             if (window.MutationObserver) {
                 var obs = new MutationObserver(function (mutations) {
@@ -459,7 +634,10 @@
                             needsRobotCheck = true;
                         }
                     }
-                    if (needsRobotCheck) syncRobotWithBetSheet();
+                    if (needsRobotCheck) {
+                        syncRobotWithBetSheet();
+                        watchBetSheetEdge();
+                    }
                     if (needsScan) scheduleScan();
                 });
                 obs.observe(document.body, {
@@ -478,6 +656,7 @@
         initMasterTheme();
     }
     window.addEventListener("load", function () {
+        hookWinGoBettingReset();
         setTimeout(scheduleScan, 350);
     });
 })();
