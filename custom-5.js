@@ -672,12 +672,20 @@
 
     function isForgotPasswordView(authEl) {
         if (!authEl) return false;
+        var authRect = authEl.getBoundingClientRect();
         var nodes = authEl.querySelectorAll("h1, h2, h3, .auth-title, .auth-heading, div, span, p");
         for (var i = 0; i < nodes.length; i++) {
             var el = nodes[i];
             if (el.children && el.children.length > 1) continue;
+            if (el.tagName === "A" || el.tagName === "BUTTON") continue;
+            if (el.closest && el.closest("a, button")) continue;
+            if (el.getAttribute && el.getAttribute("onclick")) continue;
             var r = el.getBoundingClientRect();
             if (r.width < 10 || r.height < 10) continue;
+            if (r.top - authRect.top > 190) continue;
+            var fs = 0;
+            try { fs = parseFloat(window.getComputedStyle(el).fontSize) || 0; } catch (e) {}
+            if (fs < 15) continue;
             var txt = (el.textContent || "").trim().toLowerCase();
             if (!txt || txt.length > 40) continue;
             if (txt.indexOf("forgot password") !== -1 || txt.indexOf("reset password") !== -1) {
@@ -699,7 +707,7 @@
         if (el.getAttribute("data-bapu-back-btn") === "1") return false;
         if (el.tagName === "IMG" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") return false;
 
-        var fullTxt = (el.textContent || "").trim().toLowerCase();
+        var fullTxt = (el.textContent || "").replace(/\s+/g, "").toLowerCase();
         if (fullTxt.length > 3) return false;
         if (fullTxt.indexOf("\u20B9") !== -1 || fullTxt === "+" || fullTxt.indexOf("en") !== -1) return false;
         if (el.querySelector && el.querySelector("img")) return false;
@@ -838,4 +846,129 @@
                     var pR = parseFloat(acs.paddingRight) || 0;
                     if (pT > 0) accHeader.style.marginTop = "-" + pT + "px";
                     if (pL > 0) accHeader.style.marginLeft = "-" + pL + "px";
-                    if
+                    if (pR > 0) accHeader.style.marginRight = "-" + pR + "px";
+                    if (pL > 0 || pR > 0) accHeader.style.width = "calc(100% + " + (pL + pR) + "px)";
+                } catch (e) {}
+                accHeader.setAttribute("data-bapu-sized", "1");
+            }
+        }
+    }
+
+    function syncBackArrows() {
+        if (!document.body) return;
+        ensureTabBackButtons();
+
+        if (isPageVisible("auth-page")) {
+            clearHideAttr("data-bapu-hide-home-back");
+            var authEl = document.getElementById("auth-page");
+            if (isForgotPasswordView(authEl)) {
+                clearHideAttr("data-bapu-hide-auth-back");
+            } else {
+                tagBackArrowsInside(authEl, "data-bapu-hide-auth-back");
+            }
+            return;
+        }
+
+        clearHideAttr("data-bapu-hide-auth-back");
+
+        if (isHomeActive()) {
+            var dashEl = document.getElementById("dashboard-page");
+            if (dashEl) tagBackArrowsInside(dashEl, "data-bapu-hide-home-back");
+            var topHdr = document.getElementById("main-top-header");
+            if (topHdr) tagBackArrowsInside(topHdr, "data-bapu-hide-home-back");
+        } else {
+            clearHideAttr("data-bapu-hide-home-back");
+        }
+    }
+
+    var scanTimer = null;
+    function scheduleScan() {
+        if (scanTimer) clearTimeout(scanTimer);
+        scanTimer = setTimeout(function () {
+            scanTree(document.body);
+            syncRobotWithBetSheet();
+            watchBetSheetEdge();
+            syncBackArrows();
+        }, 120);
+    }
+
+    function initMasterTheme() {
+        setBrowserThemeColor();
+        injectMasterCSS();
+        hookWinGoBettingReset();
+        if (document.body) {
+            scanTree(document.body);
+            syncRobotWithBetSheet();
+            watchBetSheetEdge();
+            syncBackArrows();
+
+            document.addEventListener("click", function () {
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                    syncBackArrows();
+                }, 30);
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                    syncBackArrows();
+                }, 180);
+            }, true);
+
+            setInterval(function () {
+                syncRobotWithBetSheet();
+                watchBetSheetEdge();
+                syncBackArrows();
+            }, 250);
+
+            if (window.MutationObserver) {
+                var obs = new MutationObserver(function (mutations) {
+                    var needsScan = false;
+                    var needsCheck = false;
+                    for (var i = 0; i < mutations.length; i++) {
+                        var m = mutations[i];
+                        if (m.target === document.body && m.attributeName === "class") continue;
+                        if (m.target && m.target.nodeType === 1) {
+                            if (m.target.id === "bapu-acc-top-header" || m.target.getAttribute("data-bapu-back-btn") === "1") {
+                                continue;
+                            }
+                        }
+                        if (m.addedNodes && m.addedNodes.length > 0) {
+                            needsScan = true;
+                            needsCheck = true;
+                            break;
+                        }
+                        if (m.type === "attributes" && m.target && m.target.nodeType === 1) {
+                            m.target.removeAttribute("data-bapu-rp-ok");
+                            needsScan = true;
+                            needsCheck = true;
+                        }
+                    }
+                    if (needsCheck) {
+                        syncRobotWithBetSheet();
+                        watchBetSheetEdge();
+                        syncBackArrows();
+                    }
+                    if (needsScan) scheduleScan();
+                });
+                obs.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["style", "class"]
+                });
+            }
+        }
+    }
+
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initMasterTheme);
+    } else {
+        initMasterTheme();
+    }
+    window.addEventListener("load", function () {
+        hookWinGoBettingReset();
+        syncBackArrows();
+        setTimeout(scheduleScan, 350);
+    });
+})();
