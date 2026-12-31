@@ -7,6 +7,10 @@
    5. Auto-hides floating Robot icon whenever Betting Sheet opens
    6. Auto-refreshes WinGo Betting Sheet back to ₹1 (1 / 1 / X1)
       after every bet & every time any number/color is tapped
+   7. Smart Back Arrow Manager:
+      - Hides '<' back arrow on Login, Register & Home
+      - Shows '<' back arrow on Activity, Promotion, Wallet,
+        Account, Forgot Password & all inner pages
    ========================================================= */
 (function () {
     if (window._bapuMasterThemeV1Loaded) return;
@@ -40,6 +44,62 @@
             +   "--bapu-accent-grad:linear-gradient(95deg,#ff2e73 0%,#e11d48 55%,#c81e45 100%);"
             +   "--bapu-page-grad:radial-gradient(circle at 14% 8%,rgba(255,95,150,0.22) 0%,transparent 46%),radial-gradient(circle at 86% 88%,rgba(225,29,72,0.20) 0%,transparent 50%),linear-gradient(165deg,#330d1e 0%,#48142b 50%,#350d1e 100%);"
             +   "--bapu-card-grad:linear-gradient(155deg,#4c162e 0%,#3e1124 100%);"
+            + "}"
+
+            /* Smart Back Arrow Rules */
+            + "body [data-bapu-hide-auth-back='1']{"
+            +   "visibility:hidden!important;"
+            +   "pointer-events:none!important;"
+            + "}"
+            + "body [data-bapu-hide-home-back='1']{"
+            +   "display:none!important;"
+            + "}"
+            + ".bapu-smart-back-btn{"
+            +   "position:absolute!important;"
+            +   "left:10px!important;"
+            +   "top:50%!important;"
+            +   "transform:translateY(-50%)!important;"
+            +   "width:36px!important;"
+            +   "height:36px!important;"
+            +   "border:none!important;"
+            +   "background:transparent!important;"
+            +   "color:#ffffff!important;"
+            +   "display:flex!important;"
+            +   "align-items:center!important;"
+            +   "justify-content:center!important;"
+            +   "padding:0!important;"
+            +   "margin:0!important;"
+            +   "cursor:pointer!important;"
+            +   "z-index:45!important;"
+            +   "border-radius:10px!important;"
+            +   "-webkit-tap-highlight-color:transparent;"
+            + "}"
+            + ".bapu-smart-back-btn:active{"
+            +   "background:rgba(255,255,255,0.14)!important;"
+            +   "transform:translateY(-50%) scale(0.92)!important;"
+            + "}"
+            + ".bapu-smart-back-btn.is-top-bar{"
+            +   "top:8px!important;"
+            +   "transform:none!important;"
+            + "}"
+            + ".bapu-smart-back-btn.is-top-bar:active{"
+            +   "transform:scale(0.92)!important;"
+            + "}"
+            + ".bapu-acc-top-header{"
+            +   "position:relative;"
+            +   "height:48px;"
+            +   "width:100%;"
+            +   "background:linear-gradient(90deg,#431126 0%,#581833 50%,#431126 100%);"
+            +   "border-bottom:1px solid rgba(255,125,168,0.28);"
+            +   "display:flex;"
+            +   "align-items:center;"
+            +   "justify-content:center;"
+            +   "color:#ffffff;"
+            +   "font-size:17px;"
+            +   "font-weight:800;"
+            +   "letter-spacing:0.3px;"
+            +   "margin-bottom:12px;"
+            +   "box-sizing:border-box;"
             + "}"
 
             /* Auto-Hide Floating Robot Icon When Betting Sheet / Popup Is Open */
@@ -234,6 +294,7 @@
         if (!el || el.nodeType !== 1) return true;
         if (SKIP_TAGS[el.tagName]) return true;
         if (el.getAttribute("data-bapu-robot-float") === "1") return true;
+        if (el.getAttribute("data-bapu-back-btn") === "1") return true;
         var id = (el.id || "").toLowerCase();
         var cls = (typeof el.className === "string" ? el.className : "").toLowerCase();
         if (id.indexOf("qr") !== -1 || cls.indexOf("qr") !== -1) return true;
@@ -328,6 +389,7 @@
         for (var i = 0; i < all.length; i++) {
             var el = all[i];
             if (el.getAttribute("data-bapu-robot-float") === "1") continue;
+            if (el.getAttribute("data-bapu-back-btn") === "1") continue;
             var cs;
             try { cs = window.getComputedStyle(el); } catch (e) { continue; }
             if (cs.position !== "fixed") continue;
@@ -436,7 +498,6 @@
 
         var clickables = sheet.querySelectorAll("[onclick], button, div, span");
 
-        // 1. Reset Balance chip back to 1
         var chip1 = null;
         for (var i = 0; i < clickables.length; i++) {
             var oc = clickables[i].getAttribute("onclick") || "";
@@ -461,7 +522,6 @@
             } catch (e) {}
         }
 
-        // 2. Reset Multiplier chip back to X1
         var mult1 = null;
         for (var j = 0; j < clickables.length; j++) {
             var oc2 = clickables[j].getAttribute("onclick") || "";
@@ -486,7 +546,6 @@
             } catch (e) {}
         }
 
-        // 3. Reset Quantity back to 1 safely
         var qtyEl = document.getElementById("bet-qty");
         function readQty() {
             if (!qtyEl) return 1;
@@ -506,20 +565,17 @@
             }
         }
 
-        // 4. Keep Pre-sale rules checkbox checked for instant next bet
         var cbs = sheet.querySelectorAll('input[type="checkbox"]');
         for (var c = 0; c < cbs.length; c++) {
             cbs[c].checked = true;
         }
 
-        // 5. Recalculate Total Amount display (₹1.00)
         if (typeof window.updateTotalBetCalc === "function") {
             try { window.updateTotalBetCalc(); } catch (e) {}
         }
     }
 
     function hookWinGoBettingReset() {
-        // Wrap openBetSheet: always refresh sheet cleanly when any number/color/Big/Small is tapped
         if (typeof window.openBetSheet === "function" && !window.openBetSheet._bapuResetWrapped) {
             var origOpen = window.openBetSheet;
             var wrappedOpen = function () {
@@ -533,7 +589,6 @@
             window.openBetSheet = wrappedOpen;
         }
 
-        // Wrap confirmBetSubmit: submit chosen bet first, then reset cleanly once sheet closes
         if (typeof window.confirmBetSubmit === "function" && !window.confirmBetSubmit._bapuResetWrapped) {
             var origConfirm = window.confirmBetSubmit;
             var wrappedConfirm = function () {
@@ -555,7 +610,6 @@
             window.confirmBetSubmit = wrappedConfirm;
         }
 
-        // Wrap closeBetSheet: reset cleanly when user taps Cancel / closes sheet
         if (typeof window.closeBetSheet === "function" && !window.closeBetSheet._bapuResetWrapped) {
             var origClose = window.closeBetSheet;
             var wrappedClose = function () {
@@ -581,82 +635,207 @@
         lastBetSheetWasVisible = visNow;
     }
 
-    var scanTimer = null;
-    function scheduleScan() {
-        if (scanTimer) clearTimeout(scanTimer);
-        scanTimer = setTimeout(function () {
-            scanTree(document.body);
-            syncRobotWithBetSheet();
-            watchBetSheetEdge();
-        }, 120);
+    /* ----- 6. Smart Back Arrow Manager ----- */
+    var BACK_ARROW_SVG = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="#ffffff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>';
+
+    var OTHER_PAGES = [
+        "auth-page",
+        "activity-page-view",
+        "promotion-page-view",
+        "wallet-page-view",
+        "account-page-view",
+        "color-game-page",
+        "deposit-page",
+        "withdraw-page",
+        "admin-panel-view",
+        "download-page",
+        "support-page"
+    ];
+
+    function isPageVisible(id) {
+        var el = document.getElementById(id);
+        if (!el) return false;
+        var cs;
+        try { cs = window.getComputedStyle(el); } catch (e) { return false; }
+        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.08) return false;
+        var r = el.getBoundingClientRect();
+        return r.width > 10 && r.height > 10;
     }
 
-    function initMasterTheme() {
-        setBrowserThemeColor();
-        injectMasterCSS();
-        hookWinGoBettingReset();
-        if (document.body) {
-            scanTree(document.body);
-            syncRobotWithBetSheet();
-            watchBetSheetEdge();
+    function isHomeActive() {
+        if (!isPageVisible("dashboard-page")) return false;
+        for (var i = 0; i < OTHER_PAGES.length; i++) {
+            if (isPageVisible(OTHER_PAGES[i])) return false;
+        }
+        return true;
+    }
 
-            document.addEventListener("click", function () {
-                setTimeout(function () {
-                    syncRobotWithBetSheet();
-                    watchBetSheetEdge();
-                }, 30);
-                setTimeout(function () {
-                    syncRobotWithBetSheet();
-                    watchBetSheetEdge();
-                }, 180);
-            }, true);
+    function isForgotPasswordView(authEl) {
+        if (!authEl) return false;
+        var nodes = authEl.querySelectorAll("h1, h2, h3, .auth-title, .auth-heading, div, span, p");
+        for (var i = 0; i < nodes.length; i++) {
+            var el = nodes[i];
+            if (el.children && el.children.length > 1) continue;
+            var r = el.getBoundingClientRect();
+            if (r.width < 10 || r.height < 10) continue;
+            var txt = (el.textContent || "").trim().toLowerCase();
+            if (!txt || txt.length > 40) continue;
+            if (txt.indexOf("forgot password") !== -1 || txt.indexOf("reset password") !== -1) {
+                return true;
+            }
+        }
+        return false;
+    }
 
-            setInterval(function () {
-                syncRobotWithBetSheet();
-                watchBetSheetEdge();
-            }, 250);
+    function clearHideAttr(attrName) {
+        var prev = document.querySelectorAll("[" + attrName + "='1']");
+        for (var i = 0; i < prev.length; i++) {
+            prev[i].removeAttribute(attrName);
+        }
+    }
 
-            if (window.MutationObserver) {
-                var obs = new MutationObserver(function (mutations) {
-                    var needsScan = false;
-                    var needsRobotCheck = false;
-                    for (var i = 0; i < mutations.length; i++) {
-                        var m = mutations[i];
-                        if (m.target === document.body && m.attributeName === "class") continue;
-                        if (m.addedNodes && m.addedNodes.length > 0) {
-                            needsScan = true;
-                            needsRobotCheck = true;
-                            break;
-                        }
-                        if (m.type === "attributes" && m.target && m.target.nodeType === 1) {
-                            m.target.removeAttribute("data-bapu-rp-ok");
-                            needsScan = true;
-                            needsRobotCheck = true;
-                        }
-                    }
-                    if (needsRobotCheck) {
-                        syncRobotWithBetSheet();
-                        watchBetSheetEdge();
-                    }
-                    if (needsScan) scheduleScan();
-                });
-                obs.observe(document.body, {
-                    childList: true,
-                    subtree: true,
-                    attributes: true,
-                    attributeFilter: ["style", "class"]
-                });
+    function isBackArrowCandidate(el, containerRect) {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.getAttribute("data-bapu-back-btn") === "1") return false;
+        if (el.tagName === "IMG" || el.tagName === "INPUT" || el.tagName === "SELECT" || el.tagName === "TEXTAREA") return false;
+
+        var fullTxt = (el.textContent || "").trim().toLowerCase();
+        if (fullTxt.length > 3) return false;
+        if (fullTxt.indexOf("\u20B9") !== -1 || fullTxt === "+" || fullTxt.indexOf("en") !== -1) return false;
+        if (el.querySelector && el.querySelector("img")) return false;
+
+        var r = el.getBoundingClientRect();
+        if (r.width < 6 || r.height < 6 || r.width > 64 || r.height > 64) return false;
+        if (r.left - containerRect.left > 75 || r.top - containerRect.top > 105) return false;
+
+        var cls = (typeof el.className === "string" ? el.className : "").toLowerCase();
+        var onclk = (el.getAttribute("onclick") || "").toLowerCase();
+        if (cls.indexOf("back") !== -1 || onclk.indexOf("showsplash") !== -1 || onclk.indexOf("goback") !== -1 || onclk.indexOf("backto") !== -1) {
+            return true;
+        }
+
+        if (
+            fullTxt === "\u276E" || /* ❮ */
+            fullTxt === "\u2039" || /* ‹ */
+            fullTxt === "<" ||
+            fullTxt === "\u2190" || /* ← */
+            fullTxt === "\u25C0" || /* ◀ */
+            fullTxt === "\u276C"    /* ❬ */
+        ) {
+            return true;
+        }
+
+        if ((el.tagName === "svg" || el.tagName === "SVG" || (el.querySelector && el.querySelector("svg"))) && r.width <= 54 && r.height <= 54 && fullTxt === "") {
+            return true;
+        }
+
+        return false;
+    }
+
+    function tagBackArrowsInside(root, attrName) {
+        if (!root) return;
+        var rootRect = root.getBoundingClientRect();
+        if (rootRect.width < 10 || rootRect.height < 10) return;
+        var nodes = root.querySelectorAll(".nav-back-arrow, .auth-back-btn, [onclick*='showSplashPage'], [onclick*='goBack'], [onclick*='backTo'], span, button, a, div, svg");
+        for (var i = 0; i < nodes.length; i++) {
+            if (isBackArrowCandidate(nodes[i], rootRect)) {
+                nodes[i].setAttribute(attrName, "1");
             }
         }
     }
 
-    if (document.readyState === "loading") {
-        document.addEventListener("DOMContentLoaded", initMasterTheme);
-    } else {
-        initMasterTheme();
+    function goBackToHome() {
+        if (typeof window.switchNavTab === "function") {
+            window.switchNavTab("home");
+            return;
+        }
+        var navEls = document.querySelectorAll(".bottom-nav button, .bottom-nav a, .bottom-nav div, #bottom-nav-bar *, nav.bottom-nav *");
+        for (var i = 0; i < navEls.length; i++) {
+            var t = (navEls[i].textContent || "").trim().toLowerCase();
+            if (t === "home") {
+                navEls[i].click();
+                return;
+            }
+        }
     }
-    window.addEventListener("load", function () {
-        hookWinGoBettingReset();
-        setTimeout(scheduleScan, 350);
-    });
-})();
+
+    function createSmartBackBtn(id, isTopBar) {
+        var btn = document.createElement("button");
+        btn.id = id;
+        btn.type = "button";
+        btn.setAttribute("data-bapu-back-btn", "1");
+        btn.setAttribute("aria-label", "Back to Home");
+        btn.className = "bapu-smart-back-btn" + (isTopBar ? " is-top-bar" : "");
+        btn.innerHTML = BACK_ARROW_SVG;
+        btn.addEventListener("click", function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            goBackToHome();
+        });
+        return btn;
+    }
+
+    function ensureRelativeParent(el) {
+        if (!el) return;
+        try {
+            if (window.getComputedStyle(el).position === "static") {
+                el.style.position = "relative";
+            }
+        } catch (e) {}
+    }
+
+    function ensureTabBackButtons() {
+        // 1. Activity Page (put inside #bapu-act-top-header logo bar)
+        var actPage = document.getElementById("activity-page-view");
+        if (actPage) {
+            var actHeader = document.getElementById("bapu-act-top-header");
+            var actBtn = document.getElementById("bapu-back-activity");
+            if (actHeader) {
+                ensureRelativeParent(actHeader);
+                if (!actBtn) {
+                    actHeader.appendChild(createSmartBackBtn("bapu-back-activity", false));
+                } else if (actBtn.parentNode !== actHeader) {
+                    actBtn.classList.remove("is-top-bar");
+                    actHeader.appendChild(actBtn);
+                }
+            } else if (!actBtn) {
+                ensureRelativeParent(actPage);
+                actPage.appendChild(createSmartBackBtn("bapu-back-activity", true));
+            }
+        }
+
+        // 2. Wallet Page (top-left of pink Wallet header)
+        var walletPage = document.getElementById("wallet-page-view");
+        if (walletPage && !document.getElementById("bapu-back-wallet")) {
+            ensureRelativeParent(walletPage);
+            walletPage.appendChild(createSmartBackBtn("bapu-back-wallet", true));
+        }
+
+        // 3. Promotion / Agency Page (top-left of pink Agency header)
+        var promoPage = document.getElementById("promotion-page-view");
+        if (promoPage && !document.getElementById("bapu-back-promotion")) {
+            ensureRelativeParent(promoPage);
+            promoPage.appendChild(createSmartBackBtn("bapu-back-promotion", true));
+        }
+
+        // 4. Account Page (clean top header bar with '<' + Account title)
+        var accPage = document.getElementById("account-page-view");
+        if (accPage) {
+            var accHeader = document.getElementById("bapu-acc-top-header");
+            if (!accHeader) {
+                accHeader = document.createElement("div");
+                accHeader.id = "bapu-acc-top-header";
+                accHeader.className = "bapu-acc-top-header";
+                accHeader.textContent = "Account";
+                accHeader.appendChild(createSmartBackBtn("bapu-back-account", false));
+                accPage.insertBefore(accHeader, accPage.firstChild);
+            }
+            if (!accHeader.getAttribute("data-bapu-sized") && isPageVisible("account-page-view")) {
+                try {
+                    var acs = window.getComputedStyle(accPage);
+                    var pT = parseFloat(acs.paddingTop) || 0;
+                    var pL = parseFloat(acs.paddingLeft) || 0;
+                    var pR = parseFloat(acs.paddingRight) || 0;
+                    if (pT > 0) accHeader.style.marginTop = "-" + pT + "px";
+                    if (pL > 0) accHeader.style.marginLeft = "-" + pL + "px";
+                    if
