@@ -7,10 +7,6 @@
    5. Auto-hides floating Robot icon whenever Betting Sheet opens
    6. Auto-refreshes WinGo Betting Sheet back to ₹1 (1 / 1 / X1)
       after every bet & every time any number/color is tapped
-   7. Smart Back Button + Android Back Key:
-      - Hidden on Register / Login / Home / Splash
-      - Always visible on all inner pages & games
-      - Goes back strictly 1 step inside the game (no full exit)
    ========================================================= */
 (function () {
     if (window._bapuMasterThemeV1Loaded) return;
@@ -55,67 +51,6 @@
             +   "transition:opacity 0.14s ease,transform 0.14s ease!important;"
             + "}"
 
-            /* Hide Back Chevron on Register / Login (keeps logo centered) */
-            + "body.bapu-hide-back-auth [data-bapu-back-btn='1']{"
-            +   "visibility:hidden!important;"
-            +   "opacity:0!important;"
-            +   "pointer-events:none!important;"
-            + "}"
-
-            /* Hide Back Chevron on Home / Splash (removes overlap on balance pill) */
-            + "body.bapu-hide-back-home [data-bapu-back-btn='1']{"
-            +   "display:none!important;"
-            +   "visibility:hidden!important;"
-            +   "opacity:0!important;"
-            +   "pointer-events:none!important;"
-            + "}"
-
-            /* Clean Fallback Floating Back Button (shown only on inner pages lacking a visible '<') */
-            + "#bapu-smart-back-btn{"
-            +   "position:fixed;"
-            +   "top:10px;"
-            +   "left:10px;"
-            +   "width:34px;"
-            +   "height:34px;"
-            +   "border-radius:50%;"
-            +   "border:1.2px solid rgba(255,140,180,0.55);"
-            +   "background:linear-gradient(135deg,rgba(92,24,52,0.92),rgba(54,14,32,0.94));"
-            +   "color:#ffffff;"
-            +   "display:none;"
-            +   "align-items:center;"
-            +   "justify-content:center;"
-            +   "padding:0;"
-            +   "margin:0;"
-            +   "z-index:99990;"
-            +   "box-shadow:0 3px 12px rgba(0,0,0,0.38);"
-            +   "cursor:pointer;"
-            +   "-webkit-tap-highlight-color:transparent;"
-            +   "transition:transform 0.12s ease;"
-            + "}"
-            + "#bapu-smart-back-btn:active{transform:scale(0.9);}"
-
-            /* Subtle Exit Toast (Shown on Home / Auth on single Android Back tap) */
-            + "#bapu-back-toast{"
-            +   "position:fixed;"
-            +   "left:50%;"
-            +   "bottom:86px;"
-            +   "transform:translateX(-50%);"
-            +   "background:rgba(48,10,26,0.94);"
-            +   "color:#ffe6ee;"
-            +   "border:1px solid rgba(255,115,160,0.55);"
-            +   "padding:8px 16px;"
-            +   "border-radius:999px;"
-            +   "font-size:12.5px;"
-            +   "font-weight:600;"
-            +   "white-space:nowrap;"
-            +   "z-index:100200;"
-            +   "box-shadow:0 6px 20px rgba(0,0,0,0.45);"
-            +   "opacity:0;"
-            +   "pointer-events:none;"
-            +   "transition:opacity 0.2s ease;"
-            + "}"
-            + "#bapu-back-toast.show{opacity:1;}"
-
             /* Whole App Base — Zero Black Anywhere */
             + "html,body{"
             +   "background-color:#360e20!important;"
@@ -132,13 +67,9 @@
             + "html body #account-page-view,"
             + "html body #color-game-page,"
             + "html body #deposit-page,"
-            + "html body #deposit-page-view,"
             + "html body #withdraw-page,"
-            + "html body #withdraw-page-view,"
             + "html body #admin-panel-view,"
             + "html body #download-page,"
-            + "html body #download-page-view,"
-            + "html body #download-app-page,"
             + "html body #support-page,"
             + "html body #bapu-poster-splash,"
             + "html body .app-container,"
@@ -251,9 +182,7 @@
             + "html body #wallet-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #account-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #deposit-page input:not([type='checkbox']):not([type='radio']),"
-            + "html body #deposit-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #withdraw-page input:not([type='checkbox']):not([type='radio']),"
-            + "html body #withdraw-page-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #admin-panel-view input:not([type='checkbox']):not([type='radio']),"
             + "html body #admin-panel-view select,"
             + "html body #admin-panel-view textarea{"
@@ -304,9 +233,7 @@
     function isProtectedElement(el) {
         if (!el || el.nodeType !== 1) return true;
         if (SKIP_TAGS[el.tagName]) return true;
-        if (el.id === "bapu-smart-back-btn" || el.id === "bapu-back-toast") return true;
         if (el.getAttribute("data-bapu-robot-float") === "1") return true;
-        if (el.getAttribute("data-bapu-back-btn") === "1") return true;
         var id = (el.id || "").toLowerCase();
         var cls = (typeof el.className === "string" ? el.className : "").toLowerCase();
         if (id.indexOf("qr") !== -1 || cls.indexOf("qr") !== -1) return true;
@@ -400,8 +327,6 @@
         var all = document.querySelectorAll("div, button, a, span");
         for (var i = 0; i < all.length; i++) {
             var el = all[i];
-            if (el.id === "bapu-smart-back-btn" || el.id === "bapu-back-toast") continue;
-            if (el.getAttribute("data-bapu-back-btn") === "1") continue;
             if (el.getAttribute("data-bapu-robot-float") === "1") continue;
             var cs;
             try { cs = window.getComputedStyle(el); } catch (e) { continue; }
@@ -594,6 +519,7 @@
     }
 
     function hookWinGoBettingReset() {
+        // Wrap openBetSheet: always refresh sheet cleanly when any number/color/Big/Small is tapped
         if (typeof window.openBetSheet === "function" && !window.openBetSheet._bapuResetWrapped) {
             var origOpen = window.openBetSheet;
             var wrappedOpen = function () {
@@ -607,6 +533,7 @@
             window.openBetSheet = wrappedOpen;
         }
 
+        // Wrap confirmBetSubmit: submit chosen bet first, then reset cleanly once sheet closes
         if (typeof window.confirmBetSubmit === "function" && !window.confirmBetSubmit._bapuResetWrapped) {
             var origConfirm = window.confirmBetSubmit;
             var wrappedConfirm = function () {
@@ -628,6 +555,7 @@
             window.confirmBetSubmit = wrappedConfirm;
         }
 
+        // Wrap closeBetSheet: reset cleanly when user taps Cancel / closes sheet
         if (typeof window.closeBetSheet === "function" && !window.closeBetSheet._bapuResetWrapped) {
             var origClose = window.closeBetSheet;
             var wrappedClose = function () {
@@ -653,120 +581,82 @@
         lastBetSheetWasVisible = visNow;
     }
 
-    /* ----- 6. Smart Back Button Visibility & Single-Step Back Navigation ----- */
-    var VIEW_DEFS = [
-        { key: "admin",     ids: ["admin-panel-view"], closeFn: "closeAdminPanel" },
-        { key: "deposit",   ids: ["deposit-page-view", "deposit-page"], closeFn: "closeDepositPage", openFn: "openDepositPage" },
-        { key: "withdraw",  ids: ["withdraw-page-view", "withdraw-page"], closeFn: "closeWithdrawPage", openFn: "openWithdrawPage" },
-        { key: "wingo",     ids: ["color-game-page"], closeFn: "closeWingoGame", openFn: "openWingoGame" },
-        { key: "download",  ids: ["download-app-page", "download-page-view", "download-page"], closeFn: "closeDownloadPage", openFn: "openDownloadPage" },
-        { key: "support",   ids: ["support-page-view", "support-page"], closeFn: "closeSupportPage" },
-        { key: "activity",  ids: ["activity-page-view", "activity-view"], tab: "activity" },
-        { key: "promotion", ids: ["promotion-page-view", "promotion-view"], tab: "promotion" },
-        { key: "wallet",    ids: ["wallet-page-view", "wallet-view"], tab: "wallet" },
-        { key: "account",   ids: ["account-page-view", "account-view"], tab: "account" }
-    ];
+    var scanTimer = null;
+    function scheduleScan() {
+        if (scanTimer) clearTimeout(scanTimer);
+        scanTimer = setTimeout(function () {
+            scanTree(document.body);
+            syncRobotWithBetSheet();
+            watchBetSheetEdge();
+        }, 120);
+    }
 
-    var KNOWN_CORE_IDS = {
-        "auth-page": 1,
-        "dashboard-page": 1,
-        "bapu-poster-splash": 1,
-        "bottom-nav-bar": 1,
-        "main-top-header": 1,
-        "bapu-smart-back-btn": 1,
-        "bapu-back-toast": 1,
-        "bapu-3pop-overlay": 1,
-        "bapu-lang-modal": 1,
-        "bapu-privacy-modal": 1,
-        "bet-modal-sheet": 1,
-        "welcome-popmodal": 1,
-        "bapuRpSlider": 1,
-        "bapuBannerSlider": 1
-    };
-    for (var vdIdx = 0; vdIdx < VIEW_DEFS.length; vdIdx++) {
-        for (var viIdx = 0; viIdx < VIEW_DEFS[vdIdx].ids.length; viIdx++) {
-            KNOWN_CORE_IDS[VIEW_DEFS[vdIdx].ids[viIdx]] = 1;
+    function initMasterTheme() {
+        setBrowserThemeColor();
+        injectMasterCSS();
+        hookWinGoBettingReset();
+        if (document.body) {
+            scanTree(document.body);
+            syncRobotWithBetSheet();
+            watchBetSheetEdge();
+
+            document.addEventListener("click", function () {
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                }, 30);
+                setTimeout(function () {
+                    syncRobotWithBetSheet();
+                    watchBetSheetEdge();
+                }, 180);
+            }, true);
+
+            setInterval(function () {
+                syncRobotWithBetSheet();
+                watchBetSheetEdge();
+            }, 250);
+
+            if (window.MutationObserver) {
+                var obs = new MutationObserver(function (mutations) {
+                    var needsScan = false;
+                    var needsRobotCheck = false;
+                    for (var i = 0; i < mutations.length; i++) {
+                        var m = mutations[i];
+                        if (m.target === document.body && m.attributeName === "class") continue;
+                        if (m.addedNodes && m.addedNodes.length > 0) {
+                            needsScan = true;
+                            needsRobotCheck = true;
+                            break;
+                        }
+                        if (m.type === "attributes" && m.target && m.target.nodeType === 1) {
+                            m.target.removeAttribute("data-bapu-rp-ok");
+                            needsScan = true;
+                            needsRobotCheck = true;
+                        }
+                    }
+                    if (needsRobotCheck) {
+                        syncRobotWithBetSheet();
+                        watchBetSheetEdge();
+                    }
+                    if (needsScan) scheduleScan();
+                });
+                obs.observe(document.body, {
+                    childList: true,
+                    subtree: true,
+                    attributes: true,
+                    attributeFilter: ["style", "class"]
+                });
+            }
         }
     }
 
-    var BACK_KNOWN_SEL = [
-        ".nav-back-arrow",
-        ".back-arrow",
-        "#back-btn",
-        "#bapu-back-btn",
-        "#global-back-btn",
-        "#app-back-btn",
-        "#floating-back-btn",
-        "[id*='back-btn']",
-        "[id*='back-arrow']",
-        "[class*='back-arrow']",
-        "[class*='back-float']",
-        "[onclick*='showSplashPage']",
-        "[onclick*='history.back']",
-        "[onclick*='history.go(-1)']",
-        "[onclick*='goBack']"
-    ].join(",");
-
-    var BACK_GLYPH_RE = /^[<\u2039\u276E\u27E8\u2190\u21E6\u3008\u300A]$/;
-
-    var navStack = [];
-    var lastSyncedView = "";
-    var isHandlingBack = false;
-    var allowNativeExitUntil = 0;
-    var historyGuardDepth = 0;
-    var userActivated = false;
-    var lastCustomOverlayEl = null;
-    var toastTimer = null;
-
-    function isViewElVisible(el) {
-        if (!el || !document.body || !document.body.contains(el)) return false;
-        var cs;
-        try { cs = window.getComputedStyle(el); } catch (e) { return false; }
-        if (cs.display === "none" || cs.visibility === "hidden" || parseFloat(cs.opacity) < 0.05) return false;
-        var rect = el.getBoundingClientRect();
-        return rect.width >= 100 && rect.height >= 40;
+    if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initMasterTheme);
+    } else {
+        initMasterTheme();
     }
-
-    function isViewIdVisible(id) {
-        var el = document.getElementById(id);
-        return el ? isViewElVisible(el) : false;
-    }
-
-    function findViewDef(key) {
-        for (var i = 0; i < VIEW_DEFS.length; i++) {
-            if (VIEW_DEFS[i].key === key) return VIEW_DEFS[i];
-        }
-        return null;
-    }
-
-    function getShownViewEl(def) {
-        if (!def) return null;
-        for (var i = 0; i < def.ids.length; i++) {
-            var el = document.getElementById(def.ids[i]);
-            if (el && isViewElVisible(el)) return el;
-        }
-        return null;
-    }
-
-    function tagExistingBackButtons() {
-        if (!document.body) return;
-
-        // 1. Tag known back arrow selectors
-        var known = [];
-        try { known = document.querySelectorAll(BACK_KNOWN_SEL); } catch (e) { known = []; }
-        for (var i = 0; i < known.length; i++) {
-            var k = known[i];
-            if (k.id === "bapu-smart-back-btn") continue;
-            if (k.closest && k.closest("#bapuRpSlider, #bapuBannerSlider, #bottom-nav-bar, .bottom-nav")) continue;
-            var kt = (k.textContent || "").trim();
-            if (kt.length > 10 || /ADMIN|BAPU|\u20B9/i.test(kt)) continue;
-            k.setAttribute("data-bapu-back-btn", "1");
-        }
-
-        // 2. Fallback scan for any small top-left '<' / chevron button (e.g. injected fixed button)
-        var candidates = document.querySelectorAll("button, a, span, div");
-        for (var j = 0; j < candidates.length; j++) {
-            var el = candidates[j];
-            if (el.id === "bapu-smart-back-btn" || el.id === "bapu-back-toast") continue;
-            if (el.getAttribute("data-bapu-back-btn") === "1") continue;
-            if (el.getAttribute("data-
+    window.addEventListener("load", function () {
+        hookWinGoBettingReset();
+        setTimeout(scheduleScan, 350);
+    });
+})();
