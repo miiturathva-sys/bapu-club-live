@@ -1019,3 +1019,281 @@
   setInterval(enforceWingoV6, 250);
   setInterval(cleanOldBetHistory, 30000);
 })();
+/* === Fixed Bottom Nav & Home-Only Header Fix === */
+(function () {
+    if (window._bapuLayoutFixLoaded) return;
+    window._bapuLayoutFixLoaded = true;
+
+    var cachedNav = null;
+    var navOrigParent = null;
+    var navOrigDisplay = '';
+    var navMoved = false;
+    var cachedHeader = null;
+    var headerOrigDisplay = '';
+    var cachedHomeMarker = null;
+    var cachedBot = null;
+    var origBodyPadBottom = null;
+
+    function isIgnoredContainer(el) {
+        if (!el || !el.closest) return false;
+        return !!(el.closest('#color-game-page') || el.closest('#admin-panel-view') || el.closest('#dragon-assistant-view'));
+    }
+
+    function isElemVisible(el) {
+        if (!el) return false;
+        var p = el;
+        while (p && p !== document.documentElement) {
+            var cs = window.getComputedStyle(p);
+            if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) {
+                return false;
+            }
+            p = p.parentElement;
+        }
+        var r = el.getBoundingClientRect();
+        return r.width > 0 && r.height > 0;
+    }
+
+    function hasAllNavWords(el) {
+        var t = (el.textContent || '').toLowerCase();
+        return t.indexOf('home') !== -1 &&
+               t.indexOf('activity') !== -1 &&
+               t.indexOf('promotion') !== -1 &&
+               t.indexOf('wallet') !== -1 &&
+               t.indexOf('account') !== -1;
+    }
+
+    function hasFixedTrap(el) {
+        var p = el.parentElement;
+        while (p && p !== document.body && p !== document.documentElement) {
+            var cs = window.getComputedStyle(p);
+            if ((cs.transform && cs.transform !== 'none') ||
+                (cs.filter && cs.filter !== 'none') ||
+                (cs.perspective && cs.perspective !== 'none') ||
+                (cs.backdropFilter && cs.backdropFilter !== 'none') ||
+                (cs.webkitBackdropFilter && cs.webkitBackdropFilter !== 'none') ||
+                (cs.contain && (cs.contain.indexOf('paint') !== -1 || cs.contain.indexOf('layout') !== -1))) {
+                return true;
+            }
+            p = p.parentElement;
+        }
+        return false;
+    }
+
+    function findBottomNav() {
+        var list = document.querySelectorAll('nav, footer, div, section, ul');
+        var best = null;
+        var bestLen = Infinity;
+
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (el === document.body || el === document.documentElement || isIgnoredContainer(el)) continue;
+            if (!hasAllNavWords(el)) continue;
+            var txt = (el.textContent || '').trim();
+            if (txt.length > 180) continue;
+            var low = txt.toLowerCase();
+            if (low.indexOf('popular games') !== -1 || low.indexOf("today's bonus") !== -1 || low.indexOf('live winners') !== -1) continue;
+            var r = el.getBoundingClientRect();
+            if (r.height < 35 || r.height > 150 || r.width < window.innerWidth * 0.6) continue;
+            if (txt.length < bestLen) {
+                bestLen = txt.length;
+                best = el;
+            }
+        }
+
+        if (!best) return null;
+        var p = best.parentElement;
+        while (p && p !== document.body && p !== document.documentElement) {
+            if (p.children.length === 1) {
+                var pr = p.getBoundingClientRect();
+                var pt = (p.textContent || '').trim();
+                if (pr.height >= 35 && pr.height <= 150 && pt.length < 180) {
+                    best = p;
+                    p = p.parentElement;
+                    continue;
+                }
+            }
+            break;
+        }
+        return best;
+    }
+
+    function findTopHeader() {
+        var list = document.querySelectorAll('header, div, section, nav');
+        var best = null;
+        var bestLen = Infinity;
+
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (el === document.body || el === document.documentElement || el === cachedNav || isIgnoredContainer(el)) continue;
+            if (cachedNav && (cachedNav.contains(el) || el.contains(cachedNav))) continue;
+            var txt = (el.textContent || '').trim();
+            if (txt.length > 120 || txt.indexOf('₹') === -1 || txt.toLowerCase().indexOf('admin') === -1) continue;
+            var low = txt.toLowerCase();
+            if (low.indexOf('popular games') !== -1 || low.indexOf("today's bonus") !== -1 || low.indexOf('deposit bonus') !== -1) continue;
+            var r = el.getBoundingClientRect();
+            if (r.height < 30 || r.height > 115 || r.width < window.innerWidth * 0.65) continue;
+            if (txt.length < bestLen) {
+                bestLen = txt.length;
+                best = el;
+            }
+        }
+
+        if (!best) return null;
+        var p = best.parentElement;
+        while (p && p !== document.body && p !== document.documentElement) {
+            if (cachedNav && (p === cachedNav || p.contains(cachedNav))) break;
+            var pt = (p.textContent || '').trim();
+            var pr = p.getBoundingClientRect();
+            if (pt.length < 120 && pr.height >= 30 && pr.height <= 115 && p.children.length <= 8) {
+                best = p;
+                p = p.parentElement;
+            } else {
+                break;
+            }
+        }
+        return best;
+    }
+
+    function findHomeMarker() {
+        var list = document.querySelectorAll('h1, h2, h3, h4, div, span, p');
+        for (var i = 0; i < list.length; i++) {
+            var el = list[i];
+            if (isIgnoredContainer(el)) continue;
+            var txt = (el.textContent || '').trim();
+            if (txt.length > 60) continue;
+            var low = txt.toLowerCase();
+            if (low.indexOf('popular games') !== -1 || low.indexOf('live winners feed') !== -1) {
+                if (el.children.length <= 2) return el;
+            }
+        }
+        return null;
+    }
+
+    function lockNav(nav) {
+        if (!navOrigParent) {
+            navOrigParent = nav.parentElement;
+            navOrigDisplay = window.getComputedStyle(nav).display || 'flex';
+            if (navOrigDisplay === 'none') navOrigDisplay = 'flex';
+        }
+
+        if (!navMoved && hasFixedTrap(nav)) {
+            var csBefore = window.getComputedStyle(nav);
+            var saved = {
+                bgImage: csBefore.backgroundImage,
+                bgColor: csBefore.backgroundColor,
+                borderTop: csBefore.borderTop,
+                borderRadius: csBefore.borderRadius,
+                padding: csBefore.padding,
+                alignItems: csBefore.alignItems,
+                justifyContent: csBefore.justifyContent,
+                display: csBefore.display === 'none' ? navOrigDisplay : csBefore.display
+            };
+            document.body.appendChild(nav);
+            navMoved = true;
+            var csAfter = window.getComputedStyle(nav);
+            if (csAfter.display !== saved.display) nav.style.setProperty('display', saved.display, 'important');
+            if (csAfter.backgroundImage === 'none' && saved.bgImage && saved.bgImage !== 'none') {
+                nav.style.setProperty('background-image', saved.bgImage, 'important');
+            }
+            if (csAfter.backgroundColor === 'rgba(0, 0, 0, 0)' && saved.bgColor !== 'rgba(0, 0, 0, 0)') {
+                nav.style.setProperty('background-color', saved.bgColor, 'important');
+            }
+            if (saved.alignItems) nav.style.setProperty('align-items', saved.alignItems, 'important');
+            if (saved.justifyContent) nav.style.setProperty('justify-content', saved.justifyContent, 'important');
+            if (saved.borderRadius) nav.style.setProperty('border-radius', saved.borderRadius, 'important');
+            if (saved.borderTop) nav.style.setProperty('border-top', saved.borderTop, 'important');
+            if (saved.padding) nav.style.setProperty('padding', saved.padding, 'important');
+        }
+
+        nav.style.setProperty('position', 'fixed', 'important');
+        nav.style.setProperty('bottom', '0px', 'important');
+        nav.style.setProperty('left', '50%', 'important');
+        nav.style.setProperty('right', 'auto', 'important');
+        nav.style.setProperty('transform', 'translateX(-50%)', 'important');
+        nav.style.setProperty('width', '100%', 'important');
+        nav.style.setProperty('max-width', '480px', 'important');
+        nav.style.setProperty('box-sizing', 'border-box', 'important');
+        nav.style.setProperty('z-index', '9998', 'important');
+        nav.style.setProperty('overflow', 'visible', 'important');
+        nav.style.setProperty('margin', '0', 'important');
+    }
+
+    function nudgeFloatingBot(nav) {
+        if (cachedBot && !document.body.contains(cachedBot)) cachedBot = null;
+        if (!cachedBot) {
+            var list = document.querySelectorAll('div, button, a');
+            for (var i = 0; i < list.length; i++) {
+                var el = list[i];
+                if (el === nav || (nav && nav.contains(el))) continue;
+                var cs = window.getComputedStyle(el);
+                if (cs.position !== 'fixed') continue;
+                var r = el.getBoundingClientRect();
+                if (r.width >= 40 && r.width <= 85 && r.height >= 40 && r.height <= 85 &&
+                    r.right >= window.innerWidth - 45 && (window.innerHeight - r.bottom) < 92) {
+                    cachedBot = el;
+                    break;
+                }
+            }
+        }
+        if (cachedBot) {
+            cachedBot.style.setProperty('bottom', '96px', 'important');
+        }
+    }
+
+    function applyFixes() {
+        if (!document.body) return;
+        if (origBodyPadBottom === null) {
+            origBodyPadBottom = document.body.style.paddingBottom || '';
+        }
+
+        if (cachedNav && !document.body.contains(cachedNav)) {
+            cachedNav = null;
+            navOrigParent = null;
+            navMoved = false;
+        }
+        if (cachedHeader && !document.body.contains(cachedHeader)) cachedHeader = null;
+        if (cachedHomeMarker && !document.body.contains(cachedHomeMarker)) cachedHomeMarker = null;
+
+        if (!cachedNav) cachedNav = findBottomNav();
+        if (!cachedHeader) cachedHeader = findTopHeader();
+        if (!cachedHomeMarker) cachedHomeMarker = findHomeMarker();
+
+        if (cachedNav) {
+            lockNav(cachedNav);
+            var showNav = navMoved ? isElemVisible(navOrigParent) : isElemVisible(cachedNav);
+            if (navMoved) {
+                cachedNav.style.setProperty('display', showNav ? navOrigDisplay : 'none', 'important');
+            }
+            if (showNav) {
+                document.body.style.setProperty('padding-bottom', '105px', 'important');
+                nudgeFloatingBot(cachedNav);
+            } else {
+                document.body.style.paddingBottom = origBodyPadBottom;
+            }
+        }
+
+        if (cachedHeader && cachedHomeMarker) {
+            if (!headerOrigDisplay) {
+                var hd = window.getComputedStyle(cachedHeader).display;
+                headerOrigDisplay = (hd && hd !== 'none') ? hd : 'flex';
+            }
+            if (isElemVisible(cachedHomeMarker)) {
+                cachedHeader.style.setProperty('display', headerOrigDisplay, 'important');
+            } else {
+                cachedHeader.style.setProperty('display', 'none', 'important');
+            }
+        }
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', applyFixes);
+    } else {
+        applyFixes();
+    }
+    window.addEventListener('load', applyFixes);
+    document.addEventListener('click', function () {
+        setTimeout(applyFixes, 40);
+        setTimeout(applyFixes, 180);
+    });
+    setInterval(applyFixes, 300);
+})();
