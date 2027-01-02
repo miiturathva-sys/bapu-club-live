@@ -3,6 +3,9 @@
    Exact Original Layout + Live Balance + +6% Bonus UI + History Cards
    ========================================================= */
 (function () {
+  if (window._bapuDepositProLoaded) return;
+  window._bapuDepositProLoaded = true;
+
   const css = `
     #bapu-dep-pro-overlay {
       position: fixed;
@@ -358,6 +361,7 @@
   let selectedMethod = "Phonepe_QR";
   let selectedAmt = 100;
   let showAllHistory = false;
+  let depositsRefAttached = false;
 
   const payMethods = [
     { id: "UPI-QR", label: "UPI-QR", icon: "📱", bonus: "+6%", ch1: "Phonepe_QR", ch2: "GPay_QR" },
@@ -369,9 +373,42 @@
   ];
   let activePayIdx = 0;
 
+  function normalizePhone(v) {
+    return String(v || "").replace(/[^0-9]/g, "").slice(-10);
+  }
+
+  function getUserIdentifiers() {
+    const ids = new Set();
+    try {
+      if (window.currentUser) {
+        if (window.currentUser.phone) ids.add(normalizePhone(window.currentUser.phone));
+        if (window.currentUser.uid) ids.add(String(window.currentUser.uid));
+      }
+      ["bapu_logged_phone", "loggedInUser", "bapu_uid"].forEach(function (k) {
+        const val = localStorage.getItem(k);
+        if (val) {
+          ids.add(String(val));
+          const p = normalizePhone(val);
+          if (p) ids.add(p);
+        }
+      });
+    } catch (e) {}
+    return ids;
+  }
+
   function getLiveBalanceText() {
     const el = document.getElementById("top-bal-text") || document.getElementById("dep-card-bal");
     return el ? el.innerText.replace("🔄", "").trim() : "₹ 0.00";
+  }
+
+  function syncDepositMeta() {
+    const curPay = payMethods[activePayIdx] || payMethods[0];
+    window._bapuSelectedDepositMeta = {
+      payMethod: curPay.id,
+      channel: selectedMethod,
+      amount: Number(selectedAmt || 0),
+      bonus: curPay.bonus
+    };
   }
 
   function updateStickyButton() {
@@ -381,38 +418,66 @@
     if (btn) {
       btn.innerText = selectedAmt > 0 ? ("Deposit ₹" + Number(selectedAmt).toFixed(2)) : "Deposit";
     }
+    syncDepositMeta();
+  }
+
+  function parseDepositsSnapshot(snapVal) {
+    const all = snapVal || {};
+    const ids = getUserIdentifiers();
+    const list = [];
+    Object.keys(all).forEach(function (k) {
+      const d = all[k] || {};
+      const recPhone = normalizePhone(d.phone || d.user || d.mobile);
+      const recUid = String(d.uid || d.userId || "");
+      const matchesUser =
+        ids.size === 0 ||
+        (recPhone && ids.has(recPhone)) ||
+        (recUid && ids.has(recUid)) ||
+        ids.has(String(d.phone || "")) ||
+        ids.has(String(d.user || ""));
+
+      if (matchesUser) {
+        list.push({
+          id: k,
+          amount: Number(d.amount || d.amt || 0),
+          type: d.channel || d.method || "Phonepe_QR",
+          time: d.time || d.date || d.createdAt || new Date().toLocaleString(),
+          orderNo: d.utr ? ("RC" + String(d.utr).replace(/[^0-9A-Za-z]/g, "")) : ("RC" + k.replace(/[^0-9A-Za-z]/g, "").slice(-14)),
+          status: d.status || "Pending",
+          ts: Number(d.timestamp || d.ts || 0)
+        });
+      }
+    });
+    list.sort(function (a, b) {
+      return (b.ts || 0) - (a.ts || 0);
+    });
+    if (!list.some(function (x) { return x.ts; })) {
+      list.reverse();
+    }
+    return list;
   }
 
   function fetchDepositHistory(callback) {
     if (typeof firebase === "undefined" || !firebase.database) return callback([]);
-    let phone = "";
-    try {
-      if (window.currentUser && window.currentUser.phone) phone = window.currentUser.phone;
-      else if (localStorage.getItem("bapu_logged_phone")) phone = localStorage.getItem("bapu_logged_phone");
-      else if (localStorage.getItem("loggedInUser")) phone = localStorage.getItem("loggedInUser");
-    } catch (e) {}
-
-    firebase.database().ref("deposits").once("value").then(function (snap) {
-      const all = snap.val() || {};
-      const list = [];
-      Object.keys(all).forEach(function (k) {
-        const d = all[k] || {};
-        if (!phone || String(d.phone) === String(phone) || String(d.user) === String(phone)) {
-          list.push({
-            id: k,
-            amount: Number(d.amount || 0),
-            type: d.channel || d.method || "Phonepe_QR",
-            time: d.time || d.date || new Date().toLocaleString(),
-            orderNo: d.utr ? ("RC" + d.utr) : ("RC" + k.replace(/[^0-9A-Za-z]/g, "").slice(-14)),
-            status: d.status || "Pending"
-          });
-        }
-      });
-      list.reverse();
-      callback(list);
+    const ref = firebase.database().ref("deposits");
+    ref.once("value").then(function (snap) {
+      callback(parseDepositsSnapshot(snap.val()));
     }).catch(function () {
       callback([]);
     });
+
+    if (!depositsRefAttached) {
+      depositsRefAttached = true;
+      ref.on("value", function (snap) {
+        if (overlay.style.display === "block") {
+          renderHistoryCards(parseDepositsSnapshot(snap.val()));
+        }
+      });
+    }
+  }
+
+  function escapeAttr(str) {
+    return String(str || "").replace(/['"\\]/g, "");
   }
 
   function renderHistoryCards(list) {
@@ -428,6 +493,7 @@
       const stCls = stLow.includes("approv") || stLow.includes("comp") || stLow.includes("succ")
         ? "complete" : (stLow.includes("fail") || stLow.includes("rej") ? "failed" : "pending");
       const stTxt = stCls === "complete" ? "Complete ❯" : (stCls === "failed" ? "Failed" : "Pending");
+      const safeOrder = escapeAttr(item.orderNo);
       return `
         <div class="bdp-hist-card">
           <div class="bdp-hc-top">
@@ -435,11 +501,11 @@
             <span class="bdp-hc-status ${stCls}">${stTxt}</span>
           </div>
           <div class="bdp-hc-row"><span>Balance</span><span class="bdp-hc-val amt">₹${item.amount.toFixed(2)}</span></div>
-          <div class="bdp-hc-row"><span>Type</span><span class="bdp-hc-val">${item.type}</span></div>
-          <div class="bdp-hc-row"><span>Time</span><span class="bdp-hc-val">${item.time}</span></div>
+          <div class="bdp-hc-row"><span>Type</span><span class="bdp-hc-val">${escapeAttr(item.type)}</span></div>
+          <div class="bdp-hc-row"><span>Time</span><span class="bdp-hc-val">${escapeAttr(item.time)}</span></div>
           <div class="bdp-hc-row">
             <span>Order number</span>
-            <span class="bdp-hc-val" style="cursor:pointer;" onclick="navigator.clipboard && navigator.clipboard.writeText('${item.orderNo}'); alert('Order Copied: ${item.orderNo}')">${item.orderNo} 📋</span>
+            <span class="bdp-hc-val" style="cursor:pointer;" onclick="window._bdpCopyOrder('${safeOrder}')">${safeOrder} 📋</span>
           </div>
           ${stCls === "failed" ? `<button class="bdp-all-hist-btn" style="margin-top:10px; padding:9px;" onclick="window._bdpProceedGateway()">Submit Utr</button>` : ""}
         </div>
@@ -467,7 +533,7 @@
           <div class="bdp-bal-top">👛 Balance</div>
           <div class="bdp-bal-amt">
             <span id="bdp-bal-val">${getLiveBalanceText()}</span>
-            <span style="font-size:18px; cursor:pointer;" onclick="if(typeof updateAllBalanceDisplays==='function') updateAllBalanceDisplays(); document.getElementById('bdp-bal-val').innerText=document.getElementById('top-bal-text').innerText;">🔄</span>
+            <span style="font-size:18px; cursor:pointer;" onclick="if(typeof updateAllBalanceDisplays==='function') updateAllBalanceDisplays(); var tb=document.getElementById('top-bal-text'); if(tb) document.getElementById('bdp-bal-val').innerText=tb.innerText;">🔄</span>
           </div>
           <div class="bdp-bal-dots">**** &nbsp; ****</div>
         </div>
@@ -541,8 +607,16 @@
       </button>
     `;
 
+    syncDepositMeta();
     fetchDepositHistory(renderHistoryCards);
   }
+
+  window._bdpCopyOrder = function (orderNo) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(orderNo).catch(function () {});
+    }
+    alert("Order Copied: " + orderNo);
+  };
 
   window._bdpSelectPay = function (idx) {
     activePayIdx = idx;
@@ -582,6 +656,7 @@
     }
     const origInp = document.getElementById("dep-custom-amount");
     if (origInp) origInp.value = selectedAmt;
+    syncDepositMeta();
     window.closeDepositPro();
     if (typeof window.openArUpiPayGateway === "function") {
       window.openArUpiPayGateway();
@@ -593,7 +668,6 @@
     stickyBar.style.display = "none";
   };
 
-  // गेम के सभी Deposit बटनों को इस नए फुल-स्क्रीन पेज से जोड़ना
   function hookDeposit() {
     window.openDepositPage = function () {
       showAllHistory = false;
@@ -609,5 +683,4 @@
   } else {
     hookDeposit();
   }
-  setTimeout(hookDeposit, 800);
 })();
