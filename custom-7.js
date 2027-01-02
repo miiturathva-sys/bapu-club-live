@@ -218,7 +218,7 @@
         ML: { home: "ഹോം", activity: "പ്രവർത്തനം", promotion: "പ്രമോഷൻ", wallet: "വാലറ്റ്", account: "അക്കൗണ്ട്", popular: "ജനപ്രിയ ഗെയിമുകൾ", trending: "ട്രെൻഡിംഗ് ഗെയിമുകൾ", winners: "തത്സമയ വിജയികൾ", dailyBonus: "ദിവസേന ഹാജർ ബോണസ്", claimNow: "നേടുക", register: "രജിസ്റ്റർ", login: "ലോഗിൻ" },
         BN: { home: "হোম", activity: "অ্যাক্টিভিটি", promotion: "প্রমোশন", wallet: "ওয়ালেট", account: "অ্যাকাউন্ট", popular: "জনপ্রিয় গেমস", trending: "ট্রেন্ডিং গেমস", winners: "লাইভ বিজয়ী", dailyBonus: "দৈনিক হাজিরা বোনাস", claimNow: "ক্লেইম করুন", register: "রেজিস্টার", login: "লগইন" },
         PA: { home: "ਹੋਮ", activity: "ਗਤੀਵਿਧੀ", promotion: "ਪ੍ਰਮੋਸ਼ਨ", wallet: "ਵਾਲਿਟ", account: "ਖਾਤਾ", popular: "ਮਸ਼ਹੂਰ ਗੇਮਜ਼", trending: "ਟ੍ਰੈਂਡਿੰਗ ਗੇਮਜ਼", winners: "ਲਾਈਵ ਜੇਤੂ", dailyBonus: "ਰੋਜ਼ਾਨਾ ਹਾਜ਼ਰੀ ਬੋਨਸ", claimNow: "ਦਾਅਵਾ ਕਰੋ", register: "ਰਜਿਸਟਰ", login: "ਲੌਗਇਨ" },
-        OR: { home: "ହୋମ୍", activity: "କାର୍ଯ୍ୟକଳାପ", promotion: "ପ୍ରମୋସନ୍", wallet: "ୱାଲେଟ୍", account: "ଆକାଉଣ୍ଟ୍", popular: "ଲୋକପ୍ରିୟ ଗେମ୍ସ", trending: "ଟ୍ରେଣ୍ଡିଂ গেমସ", winners: "ଲାଇଭ୍ ବିଜେତା", dailyBonus: "ଦୈନିକ ହାଜିରା ବୋନସ୍", claimNow: "ଦାବି କରନ୍ତୁ", register: "ପଞ୍ଜୀକରଣ", login: "ଲଗଇନ୍" },
+        OR: { home: "ହୋମ୍", activity: "କାର୍ଯ୍ୟକଳାପ", promotion: "ପ୍ରମୋସନ୍", wallet: "ୱାଲେଟ୍", account: "ଆକାଉଣ୍ଟ୍", popular: "ଲୋକପ୍ରିୟ ଗେମ୍ସ", trending: "ଟ୍ରେଣ୍ଡିଂ ଗେମ୍ସ", winners: "ଲାଇଭ୍ ବିଜେତା", dailyBonus: "ଦୈନିକ ହାଜିରା ବୋନସ୍", claimNow: "ଦାବି କରନ୍ତୁ", register: "ପଞ୍ଜୀକରଣ", login: "ଲଗଇନ୍" },
         AS: { home: "হোম", activity: "কাৰ্যকলাপ", promotion: "প্ৰমোশ্বন", wallet: "ৱালেট", account: "একাউণ্ট", popular: "জনপ্ৰিয় গেমছ", trending: "ট্ৰেণ্ডিং গেমছ", winners: "লাইভ বিজয়ী", dailyBonus: "দৈনিক উপস্থিতি বোনাছ", claimNow: "দাবী কৰক", register: "পঞ্জীয়ন", login: "লগইন" },
         UR: { home: "ہوم", activity: "سرگرمی", promotion: "پروموشن", wallet: "والیٹ", account: "اکاؤنٹ", popular: "مقبول گیمز", trending: "ٹرینڈنگ گیمز", winners: "لائیو فاتحین", dailyBonus: "روزانہ حاضری بونس", claimNow: "حاصل کریں", register: "رجسٹر", login: "لاگ ان" }
     };
@@ -348,55 +348,67 @@
         document.body.appendChild(overlay);
     }
 
+    // JAI CLUB STYLE: Curved Glowing Top Bar with Pill Docks (Balance | Logo | Download + Lang)
     var styleId = "bapu-custom7-header-fix";
     if (!document.getElementById(styleId)) {
         var style = document.createElement("style");
         style.id = styleId;
         style.textContent = `
             #top-nav-bar.top-navbar {
-                display: flex !important;
+                display: grid !important;
+                grid-template-columns: 1fr auto 1fr !important;
                 align-items: center !important;
-                justify-content: space-between !important;
-                gap: 6px !important;
-                padding: 7px 8px !important;
-                min-height: 52px !important;
+                gap: 4px !important;
+                padding: 0 0 6px 0 !important;
+                min-height: 54px !important;
                 width: 100% !important;
                 box-sizing: border-box !important;
+                background: linear-gradient(180deg, #1b0a1c 0%, #2c0f2b 100%) !important;
+                border-bottom: 1.5px solid rgba(255, 77, 141, 0.55) !important;
+                box-shadow: 0 4px 16px rgba(255, 42, 109, 0.25) !important;
+                overflow: hidden !important;
             }
+            /* Left Curved Pill Dock (Balance) */
             #top-nav-bar > div:first-child {
                 display: inline-flex !important;
                 align-items: center !important;
+                justify-content: flex-start !important;
                 gap: 4px !important;
-                flex: 1 1 auto !important;
+                height: 44px !important;
+                padding: 0 12px 0 6px !important;
+                background: linear-gradient(135deg, rgba(168, 85, 247, 0.32) 0%, rgba(255, 42, 109, 0.28) 100%) !important;
+                border-right: 1.5px solid rgba(255, 153, 186, 0.78) !important;
+                border-bottom: 2px solid rgba(255, 153, 186, 0.85) !important;
+                border-radius: 0 0 22px 0 !important;
+                box-shadow: 0 4px 14px rgba(255, 42, 109, 0.28), inset 0 -1px 4px rgba(255, 255, 255, 0.25) !important;
                 min-width: 0 !important;
                 margin-left: 0 !important;
+                justify-self: start !important;
+                max-width: 100% !important;
             }
             #top-nav-bar .nav-back-arrow {
-                display: inline-flex !important;
-                align-items: center !important;
-                justify-content: center !important;
-                width: 18px !important;
-                height: 28px !important;
-                flex-shrink: 0 !important;
-                font-size: 15px !important;
+                display: none !important;
             }
             #top-nav-bar .top-balance-box {
                 display: inline-flex !important;
                 align-items: center !important;
                 justify-content: space-between !important;
-                gap: 6px !important;
-                width: 100% !important;
-                min-width: 118px !important;
-                max-width: 162px !important;
-                height: 32px !important;
-                padding: 2px 6px 2px 10px !important;
+                gap: 5px !important;
+                width: auto !important;
+                min-width: 82px !important;
+                max-width: 130px !important;
+                height: 28px !important;
+                padding: 2px 4px 2px 8px !important;
                 border-radius: 999px !important;
-                flex-shrink: 1 !important;
+                background: rgba(15, 6, 18, 0.65) !important;
+                border: 1px solid rgba(255, 153, 186, 0.6) !important;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5) !important;
                 overflow: hidden !important;
             }
             #top-nav-bar #top-bal-text {
                 font-size: 11px !important;
                 font-weight: 900 !important;
+                color: #ffe066 !important;
                 white-space: nowrap !important;
                 overflow: hidden !important;
                 text-overflow: ellipsis !important;
@@ -408,39 +420,61 @@
                 font-size: 14px !important;
                 line-height: 1 !important;
                 border-radius: 50% !important;
+                background: linear-gradient(135deg, #ffe066, #ff8c00) !important;
+                color: #1c0b00 !important;
+                border: none !important;
+                font-weight: 900 !important;
                 flex-shrink: 0 !important;
+                display: inline-flex !important;
+                align-items: center !important;
+                justify-content: center !important;
             }
+            /* Center Logo */
             #top-nav-bar .brand-header {
-                flex: 0 1 auto !important;
-                min-width: 0 !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: center !important;
-                padding: 0 2px !important;
+                padding: 4px 6px 0 6px !important;
+                min-width: 0 !important;
+                justify-self: center !important;
             }
             #top-nav-bar .brand-logo-img {
-                height: 32px !important;
-                max-width: 96px !important;
+                height: 36px !important;
+                max-width: 112px !important;
                 width: auto !important;
                 object-fit: contain !important;
+                filter: drop-shadow(0 2px 6px rgba(255, 42, 109, 0.45)) !important;
             }
+            /* Right Curved Pill Dock (Download + Language) */
             #top-nav-bar .bapu-right-actions {
                 display: inline-flex !important;
                 align-items: center !important;
-                gap: 4px !important;
+                justify-content: flex-end !important;
+                gap: 5px !important;
+                height: 44px !important;
+                padding: 0 6px 0 12px !important;
+                background: linear-gradient(135deg, rgba(255, 42, 109, 0.28) 0%, rgba(168, 85, 247, 0.32) 100%) !important;
+                border-left: 1.5px solid rgba(255, 153, 186, 0.78) !important;
+                border-bottom: 2px solid rgba(255, 153, 186, 0.85) !important;
+                border-radius: 0 0 0 22px !important;
+                box-shadow: 0 4px 14px rgba(255, 42, 109, 0.28), inset 0 -1px 4px rgba(255, 255, 255, 0.25) !important;
                 flex-shrink: 0 !important;
                 margin-right: 0 !important;
+                justify-self: end !important;
             }
             #top-nav-bar .download-top-btn {
                 display: inline-flex !important;
                 align-items: center !important;
                 justify-content: center !important;
-                width: 30px !important;
+                width: 28px !important;
                 height: 28px !important;
-                min-width: 30px !important;
-                border-radius: 9px !important;
+                min-width: 28px !important;
+                border-radius: 50% !important;
                 font-size: 13px !important;
                 padding: 0 !important;
+                background: rgba(15, 6, 18, 0.65) !important;
+                border: 1px solid rgba(255, 153, 186, 0.7) !important;
+                color: #ffffff !important;
                 flex-shrink: 0 !important;
             }
             #top-nav-bar #bapu-lang-pill-btn {
@@ -448,10 +482,10 @@
                 align-items: center !important;
                 gap: 3px !important;
                 height: 28px !important;
-                padding: 0 7px !important;
+                padding: 0 8px !important;
                 border-radius: 999px !important;
-                border: 1.5px solid #ff99ba !important;
-                background: linear-gradient(135deg, #6e1438, #36071b) !important;
+                border: 1px solid rgba(255, 153, 186, 0.78) !important;
+                background: rgba(15, 6, 18, 0.65) !important;
                 color: #ffffff !important;
                 font-size: 10.5px !important;
                 font-weight: 900 !important;
@@ -486,7 +520,7 @@
             langBtn.onclick = openLanguagePicker;
         }
 
-        // Order: 1st = Download App, 2nd = Language (GU/HI/EN)
+        // Order inside Right Curved Dock: 1st = Download App, 2nd = Language (GU/HI/EN)
         if (rightWrap.firstElementChild !== dlBtn) {
             rightWrap.insertBefore(dlBtn, rightWrap.firstElementChild);
         }
