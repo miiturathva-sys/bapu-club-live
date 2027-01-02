@@ -3,6 +3,10 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <!-- Cache Control: Always load latest update on weak network -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
     <title>Bapu Club - Ultimate Gaming Hub</title>
 
     <link rel="preload" as="image" href="https://i.ibb.co/FFZq2RN/1000047680.png" fetchpriority="high">
@@ -15,7 +19,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 
     <!-- Linked CSS File -->
-    <link rel="stylesheet" href="style.css?v=2027.1">
+    <link rel="stylesheet" href="style.css?v=2027.2">
 
     <style>
         #bapu-poster-splash {
@@ -121,7 +125,7 @@
     </style>
 
     <!-- Modular Theme Override (Red-Pink & Future UI) -->
-    <link rel="stylesheet" href="theme-pro.css?v=2027.1">
+    <link rel="stylesheet" href="theme-pro.css?v=2027.2">
 
     <!-- Permanent Fixed Bottom Nav & Home-Only Header Fix -->
     <style id="bapu-layout-fix-css">
@@ -1574,7 +1578,7 @@
     </div>
 
     <!-- Linked JavaScript File -->
-    <script src="game.js?v=2027.1"></script>
+    <script src="game.js?v=2027.2"></script>
 
     <!-- Custom FamX UPI Copy & Direct UPI Intent Helper -->
     <script>
@@ -1657,7 +1661,7 @@
                     robotBtn.style.display = "flex";
                 }
             }
-            setInterval(syncRobotVisibility, 400);
+            setInterval(syncRobotVisibility, 900);
 
             // 3. Auto-open Self Service Center when opened in a new Chrome tab (?support=1)
             if (window.location.search.indexOf("support=1") !== -1) {
@@ -1672,12 +1676,12 @@
     <script>window._bapuLayoutFixLoaded = true;</script>
 
     <!-- Modular Feature Updates (Activity, Promotion, Account, Deposit, Games & Extra) -->
-    <script src="activity-pro.js?v=2027.1"></script>
-    <script src="promotion-pro.js?v=2027.1"></script>
-    <script src="account-pro.js?v=2027.1"></script>
-    <script src="deposit-pro.js?v=2027.1"></script>
-    <script src="games-pro.js?v=2027.1"></script>
-    <script src="extra-pro.js?v=2027.1"></script>
+    <script src="activity-pro.js?v=2027.2"></script>
+    <script src="promotion-pro.js?v=2027.2"></script>
+    <script src="account-pro.js?v=2027.2"></script>
+    <script src="deposit-pro.js?v=2027.2"></script>
+    <script src="games-pro.js?v=2027.2"></script>
+    <script src="extra-pro.js?v=2027.2"></script>
 
     <!-- Permanent Fixed Bottom Nav & Home-Only Top Header Controller -->
     <script id="bapu-layout-fix-js">
@@ -1864,7 +1868,7 @@
             window.addEventListener("resize", syncLayout);
             window.addEventListener("load", syncLayout);
             syncLayout();
-            setInterval(syncLayout, 220);
+            setInterval(syncLayout, 1000);
         })();
     </script>
 
@@ -1877,7 +1881,7 @@
     <script id="bapu-future-slots-loader">
         (function () {
             window.BAPU_CUSTOM_SLOTS = { css: 5, js: 15 };
-            var v = Math.floor(Date.now() / 600000);
+            var v = Date.now();
 
             function loadFutureSlots() {
                 for (var c = 1; c <= 5; c++) {
@@ -1901,10 +1905,10 @@
             }
 
             if (document.readyState === "complete") {
-                setTimeout(loadFutureSlots, 50);
+                setTimeout(loadFutureSlots, 80);
             } else {
                 window.addEventListener("load", function () {
-                    setTimeout(loadFutureSlots, 50);
+                    setTimeout(loadFutureSlots, 80);
                 });
             }
         })();
