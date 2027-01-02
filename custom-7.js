@@ -348,7 +348,7 @@
         document.body.appendChild(overlay);
     }
 
-    // JAI CLUB STYLE: Curved Glowing Top Bar with Pill Docks (Balance | Logo | Download + Lang)
+    // JAI CLUB STYLE: Curved Glowing Top Bar + Red-Pink Pill Docks & Bottom Nav Glow
     var styleId = "bapu-custom7-header-fix";
     if (!document.getElementById(styleId)) {
         var style = document.createElement("style");
@@ -363,12 +363,12 @@
                 min-height: 54px !important;
                 width: 100% !important;
                 box-sizing: border-box !important;
-                background: linear-gradient(180deg, #1b0a1c 0%, #2c0f2b 100%) !important;
-                border-bottom: 1.5px solid rgba(255, 77, 141, 0.55) !important;
-                box-shadow: 0 4px 16px rgba(255, 42, 109, 0.25) !important;
+                background: linear-gradient(180deg, #2b0614 0%, #4d0a24 100%) !important;
+                border-bottom: 1.5px solid rgba(255, 92, 148, 0.85) !important;
+                box-shadow: 0 4px 18px rgba(255, 42, 109, 0.42) !important;
                 overflow: hidden !important;
             }
-            /* Left Curved Pill Dock (Balance) */
+            /* Left Curved Pill Dock (Red-Pink Glowing Fill) */
             #top-nav-bar > div:first-child {
                 display: inline-flex !important;
                 align-items: center !important;
@@ -376,11 +376,11 @@
                 gap: 4px !important;
                 height: 44px !important;
                 padding: 0 12px 0 6px !important;
-                background: linear-gradient(135deg, rgba(168, 85, 247, 0.32) 0%, rgba(255, 42, 109, 0.28) 100%) !important;
-                border-right: 1.5px solid rgba(255, 153, 186, 0.78) !important;
-                border-bottom: 2px solid rgba(255, 153, 186, 0.85) !important;
+                background: linear-gradient(135deg, #7a0026 0%, #ff2a6d 58%, #ff75a0 100%) !important;
+                border-right: 1.5px solid #ffc2d6 !important;
+                border-bottom: 2px solid #ff99ba !important;
                 border-radius: 0 0 22px 0 !important;
-                box-shadow: 0 4px 14px rgba(255, 42, 109, 0.28), inset 0 -1px 4px rgba(255, 255, 255, 0.25) !important;
+                box-shadow: 0 4px 16px rgba(255, 42, 109, 0.52), inset 0 1px 4px rgba(255, 255, 255, 0.35) !important;
                 min-width: 0 !important;
                 margin-left: 0 !important;
                 justify-self: start !important;
@@ -400,15 +400,15 @@
                 height: 28px !important;
                 padding: 2px 4px 2px 8px !important;
                 border-radius: 999px !important;
-                background: rgba(15, 6, 18, 0.65) !important;
-                border: 1px solid rgba(255, 153, 186, 0.6) !important;
-                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.5) !important;
+                background: rgba(33, 3, 14, 0.68) !important;
+                border: 1px solid rgba(255, 194, 214, 0.85) !important;
+                box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45) !important;
                 overflow: hidden !important;
             }
             #top-nav-bar #top-bal-text {
                 font-size: 11px !important;
                 font-weight: 900 !important;
-                color: #ffe066 !important;
+                color: #fff2f7 !important;
                 white-space: nowrap !important;
                 overflow: hidden !important;
                 text-overflow: ellipsis !important;
@@ -420,9 +420,9 @@
                 font-size: 14px !important;
                 line-height: 1 !important;
                 border-radius: 50% !important;
-                background: linear-gradient(135deg, #ffe066, #ff8c00) !important;
-                color: #1c0b00 !important;
-                border: none !important;
+                background: linear-gradient(135deg, #ff75a0, #ff1e56) !important;
+                color: #ffffff !important;
+                border: 1px solid #ffd6e4 !important;
                 font-weight: 900 !important;
                 flex-shrink: 0 !important;
                 display: inline-flex !important;
@@ -443,9 +443,9 @@
                 max-width: 112px !important;
                 width: auto !important;
                 object-fit: contain !important;
-                filter: drop-shadow(0 2px 6px rgba(255, 42, 109, 0.45)) !important;
+                filter: drop-shadow(0 2px 8px rgba(255, 42, 109, 0.65)) !important;
             }
-            /* Right Curved Pill Dock (Download + Language) */
+            /* Right Curved Pill Dock (Red-Pink Glowing Fill) */
             #top-nav-bar .bapu-right-actions {
                 display: inline-flex !important;
                 align-items: center !important;
@@ -453,11 +453,11 @@
                 gap: 5px !important;
                 height: 44px !important;
                 padding: 0 6px 0 12px !important;
-                background: linear-gradient(135deg, rgba(255, 42, 109, 0.28) 0%, rgba(168, 85, 247, 0.32) 100%) !important;
-                border-left: 1.5px solid rgba(255, 153, 186, 0.78) !important;
-                border-bottom: 2px solid rgba(255, 153, 186, 0.85) !important;
+                background: linear-gradient(135deg, #ff75a0 0%, #ff2a6d 45%, #7a0026 100%) !important;
+                border-left: 1.5px solid #ffc2d6 !important;
+                border-bottom: 2px solid #ff99ba !important;
                 border-radius: 0 0 0 22px !important;
-                box-shadow: 0 4px 14px rgba(255, 42, 109, 0.28), inset 0 -1px 4px rgba(255, 255, 255, 0.25) !important;
+                box-shadow: 0 4px 16px rgba(255, 42, 109, 0.52), inset 0 1px 4px rgba(255, 255, 255, 0.35) !important;
                 flex-shrink: 0 !important;
                 margin-right: 0 !important;
                 justify-self: end !important;
@@ -472,8 +472,8 @@
                 border-radius: 50% !important;
                 font-size: 13px !important;
                 padding: 0 !important;
-                background: rgba(15, 6, 18, 0.65) !important;
-                border: 1px solid rgba(255, 153, 186, 0.7) !important;
+                background: rgba(33, 3, 14, 0.68) !important;
+                border: 1px solid rgba(255, 194, 214, 0.85) !important;
                 color: #ffffff !important;
                 flex-shrink: 0 !important;
             }
@@ -484,8 +484,8 @@
                 height: 28px !important;
                 padding: 0 8px !important;
                 border-radius: 999px !important;
-                border: 1px solid rgba(255, 153, 186, 0.78) !important;
-                background: rgba(15, 6, 18, 0.65) !important;
+                border: 1px solid rgba(255, 194, 214, 0.88) !important;
+                background: rgba(33, 3, 14, 0.68) !important;
                 color: #ffffff !important;
                 font-size: 10.5px !important;
                 font-weight: 900 !important;
@@ -495,6 +495,29 @@
             #top-nav-bar #admin-secret-btn,
             #top-nav-bar .admin-direct-btn {
                 display: none !important;
+            }
+
+            /* Bottom Nav Dock: Red-Pink Glowing Rim & Orb (Override legacy orange) */
+            #app-bottom-nav.bottom-nav-bar {
+                background: linear-gradient(180deg, #590a28 0%, #2b0413 55%, #140209 100%) !important;
+                border-top: 2px solid #ff75a0 !important;
+                box-shadow: 0 -8px 26px rgba(255, 42, 109, 0.55), inset 0 2px 6px rgba(255, 194, 214, 0.35) !important;
+            }
+            #app-bottom-nav.bottom-nav-bar::before {
+                background: linear-gradient(180deg, #ff75a0 0%, #ff2a6d 72%, #2b0413 100%) !important;
+                border-top: 2px solid #ffc2d6 !important;
+                border-left: 2px solid #ff75a0 !important;
+                border-right: 2px solid #ff75a0 !important;
+                box-shadow: 0 -4px 18px rgba(255, 42, 109, 0.72) !important;
+            }
+            #app-bottom-nav .nav-center-orb {
+                background: radial-gradient(circle at 30% 25%, #ffd6e4 0%, #ff4d8d 52%, #a80038 100%) !important;
+                border: 3px solid #ffc2d6 !important;
+                box-shadow: 0 6px 20px rgba(255, 42, 109, 0.85), 0 0 16px rgba(255, 153, 186, 0.75), inset 0 3px 6px rgba(255, 255, 255, 0.65) !important;
+            }
+            #app-bottom-nav .nav-center-label,
+            #app-bottom-nav .nav-item.active {
+                color: #ffc2d6 !important;
             }
         `;
         document.head.appendChild(style);
