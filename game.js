@@ -1,3 +1,26 @@
+/* =========================================================
+   BAPU CLUB - MASTER GAME ENGINE (game.js)
+   Includes: Syntax Fix, Deposit/Withdraw Admin Sync,
+   Performance Optimization & BAPU_GAME_HOOKS Plugin System
+   ========================================================= */
+
+window.BAPU_GAME_HOOKS = window.BAPU_GAME_HOOKS || {
+    afterInit: [],
+    onDepositSubmit: [],
+    onWithdrawSubmit: [],
+    onAdminOpen: [],
+    onRoundResult: []
+};
+
+function runBapuHook(name, payload) {
+    try {
+        var list = (window.BAPU_GAME_HOOKS && window.BAPU_GAME_HOOKS[name]) || [];
+        for (var i = 0; i < list.length; i++) {
+            if (typeof list[i] === 'function') list[i](payload);
+        }
+    } catch (e) {}
+}
+
 function safeSetItem(key, value) {
     try { localStorage.setItem(key, value); } catch (e) { window._memStorage = window._memStorage || {}; window._memStorage[key] = value; }
 }
@@ -271,6 +294,9 @@ function cleanExpiredMyHistory() {
 }
 
 function syncGlobalDataAndRules() {
+    if (window._bapuGlobalRulesAttached) return;
+    window._bapuGlobalRulesAttached = true;
+
     [30, 60, 180, 300].forEach(sec => {
         db.ref('forcedResults/' + sec).on('value', (snap) => {
             modeData[sec].forced = snap.exists() ? snap.val() : null;
@@ -454,7 +480,6 @@ function handleRegister() {
                     db.ref('memberCount').set(BapuMemberCount + 1);
                     db.ref('inviteCodes/' + myNewCode).set(phone);
 
-                    // Link referral if valid invite code entered
                     if (enteredInviteCode) {
                         db.ref('inviteCodes/' + enteredInviteCode).once('value').then((invSnap) => {
                             if (invSnap.exists()) {
@@ -769,12 +794,11 @@ function redeemGiftCode() {
 
     giftRef.transaction(function(giftData) {
         if (giftData === null) {
-            return; // कोड मौजूद नहीं है
+            return;
         }
         if (!giftData.active || giftData.claimedByUser) {
-            return; // कोई और पहले ही क्लेम कर चुका है (Abort)
+            return;
         }
-        // सबसे पहले आने वाले 1 बंदे के लिए कोड लॉक और बंद कर दें
         giftData.active = false;
         giftData.claimedByUser = currentLoggedInUserPhone;
         giftData.claimedAt = getFormattedDateTime();
@@ -1280,7 +1304,8 @@ function refreshWalletData() {
         if (snap.exists()) {
             snap.forEach((c) => {
                 var d = c.val();
-                if (d.phone === currentLoggedInUserPhone && d.status === 'approved') {
+                var st = String(d.status || '').toLowerCase();
+                if (d.phone === currentLoggedInUserPhone && (st === 'approved' || st === 'complete')) {
                     totalDep += Number(d.amount || 0);
                 }
             });
@@ -1294,7 +1319,8 @@ function refreshWalletData() {
         if (snap.exists()) {
             snap.forEach((c) => {
                 var w = c.val();
-                if (w.phone === currentLoggedInUserPhone && w.status === 'completed') {
+                var st = String(w.status || '').toLowerCase();
+                if (w.phone === currentLoggedInUserPhone && (st === 'completed' || st === 'approved')) {
                     totalWith += Number(w.amount || 0);
                 }
             });
@@ -1791,15 +1817,22 @@ function submitArUpiPayDeposit() {
             return;
         }
 
+        var meta = window._bapuSelectedDepositMeta || {};
         var depositKey = 'dep_' + Date.now();
-        db.ref('deposits/' + depositKey).set({
+        var depPayload = {
             phone: currentLoggedInUserPhone || "guest",
             userName: currentLoggedInUserName,
             amount: amtVal,
             utr: utrVal,
+            channel: meta.channel || "Phonepe_QR",
+            method: meta.payMethod || "UPI-QR",
             status: 'pending',
-            timestamp: getFormattedDateTime()
-        }).then(() => {
+            timestamp: getFormattedDateTime(),
+            ts: Date.now()
+        };
+
+        db.ref('deposits/' + depositKey).set(depPayload).then(() => {
+            runBapuHook('onDepositSubmit', { key: depositKey, data: depPayload });
             alert("✅ Deposit Submitted! Under verification.");
             closeArUpiPayGateway();
             openDepositPage();
@@ -1865,14 +1898,19 @@ function submitUserWithdrawal() {
     }
     
     var withKey = 'with_' + Date.now();
-    db.ref('withdrawals/' + withKey).set({
+    var withPayload = {
         phone: currentLoggedInUserPhone || "guest",
         userName: currentLoggedInUserName || "MEMBERNNGT6V0W",
         amount: amt,
         upi: upi,
         method: selectedPayMethodName,
         status: 'pending',
-        timestamp: getFormattedDateTime()
+        timestamp: getFormattedDateTime(),
+        ts: Date.now()
+    };
+
+    db.ref('withdrawals/' + withKey).set(withPayload).then(() => {
+        runBapuHook('onWithdrawSubmit', { key: withKey, data: withPayload });
     });
 
     alert("✅ Withdrawal Request Submitted!");
@@ -1888,11 +1926,12 @@ function selectDepositAmount(amt, element) {
 function listenUserHistoryRealtime() {
     var userPhone = currentLoggedInUserPhone;
     if(!userPhone) return;
+    if (window._bapuUserHistAttached === userPhone) return;
+    window._bapuUserHistAttached = userPhone;
 
     db.ref('deposits').on('value', (snapshot) => {
         var tbody = document.getElementById('user-deposit-history-tbody');
         if(!tbody) return;
-        tbody.innerHTML = '';
         var html = '';
         var count = 0;
 
@@ -1901,26 +1940,24 @@ function listenUserHistoryRealtime() {
                 var dep = child.val();
                 if(dep.phone === userPhone) {
                     count++;
+                    var st = String(dep.status || 'pending').toLowerCase();
                     var statusBadge = '';
-                    if(dep.status === 'pending') statusBadge = `<span class="status-badge-pending">Pending</span>`;
-                    else if(dep.status === 'approved') statusBadge = `<span class="status-badge-approved">Success</span>`;
-                    else if(dep.status === 'rejected') statusBadge = `<span class="status-badge-rejected">Rejected</span>`;
+                    if(st === 'pending') statusBadge = `<span class="status-badge-pending">Pending</span>`;
+                    else if(st === 'approved' || st === 'complete') statusBadge = `<span class="status-badge-approved">Success</span>`;
+                    else if(st === 'rejected' || st === 'failed') statusBadge = `<span class="status-badge-rejected">Rejected</span>`;
 
-                    html += `<tr><td><b>₹${dep.amount}</b><br><span style="font-size:9px; color:#8c7abf;">UTR:${dep.utr}</span></td><td style="font-size:10px;">${dep.timestamp}</td><td>${statusBadge}</td></tr>`;
+                    html = `<tr><td><b>₹${dep.amount}</b><br><span style="font-size:9px; color:#8c7abf;">UTR:${dep.utr || ''}</span></td><td style="font-size:10px;">${dep.timestamp || ''}</td><td>${statusBadge}</td></tr>` + html;
                 }
             });
         }
-        if(count === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" style="color:#a291d9; font-size:11px;">No deposit history yet.</td></tr>`;
-        } else {
-            tbody.innerHTML = html;
-        }
+        tbody.innerHTML = count === 0
+            ? `<tr><td colspan="3" style="color:#a291d9; font-size:11px;">No deposit history yet.</td></tr>`
+            : html;
     });
 
     db.ref('withdrawals').on('value', (snapshot) => {
         var tbody = document.getElementById('user-withdraw-history-tbody');
         if(!tbody) return;
-        tbody.innerHTML = '';
         var html = '';
         var count = 0;
 
@@ -1929,20 +1966,19 @@ function listenUserHistoryRealtime() {
                 var w = child.val();
                 if(w.phone === userPhone) {
                     count++;
+                    var st = String(w.status || 'pending').toLowerCase();
                     var statusBadge = '';
-                    if(w.status === 'pending') statusBadge = `<span class="status-badge-pending">Pending</span>`;
-                    else if(w.status === 'completed') statusBadge = `<span class="status-badge-approved">Success</span>`;
-                    else if(w.status === 'rejected') statusBadge = `<span class="status-badge-rejected">Rejected</span>`;
+                    if(st === 'pending') statusBadge = `<span class="status-badge-pending">Pending</span>`;
+                    else if(st === 'completed' || st === 'approved') statusBadge = `<span class="status-badge-approved">Success</span>`;
+                    else if(st === 'rejected' || st === 'failed') statusBadge = `<span class="status-badge-rejected">Rejected</span>`;
 
-                    html += `<tr><td><b>₹${w.amount}</b><br><span style="font-size:9px; color:#8c7abf;">${w.upi}</span></td><td style="font-size:10px;">${w.timestamp}</td><td>${statusBadge}</td></tr>`;
+                    html = `<tr><td><b>₹${w.amount}</b><br><span style="font-size:9px; color:#8c7abf;">${w.upi || ''}</span></td><td style="font-size:10px;">${w.timestamp || ''}</td><td>${statusBadge}</td></tr>` + html;
                 }
             });
         }
-        if(count === 0) {
-            tbody.innerHTML = `<tr><td colspan="3" style="color:#a291d9; font-size:11px;">No withdrawal history yet.</td></tr>`;
-        } else {
-            tbody.innerHTML = html;
-        }
+        tbody.innerHTML = count === 0
+            ? `<tr><td colspan="3" style="color:#a291d9; font-size:11px;">No withdrawal history yet.</td></tr>`
+            : html;
     });
 }
 
@@ -2417,6 +2453,8 @@ function processRoundResultForMode(sec, periodNum) {
             }
         });
 
+        runBapuHook('onRoundResult', { sec: sec, period: periodNum, number: winningNum, color: color, bs: bs });
+
         updateAllBalanceDisplays();
         if(sec === activeTimeMode) {
             renderRecentBallsStrip();
@@ -2471,7 +2509,6 @@ function changePage(type, direction) {
 function renderGameHistory() {
     var tbody = document.getElementById('game-his-tbody');
     if(!tbody) return;
-    tbody.innerHTML = '';
     var list = modeData[activeTimeMode].gameHis;
     var totalPages = Math.min(50, Math.max(1, Math.ceil(list.length / pageSize)));
     if (currentGamePage > totalPages) currentGamePage = totalPages;
@@ -2482,6 +2519,7 @@ function renderGameHistory() {
     var pageDisp = document.getElementById('game-page-disp');
     if(pageDisp) pageDisp.innerText = currentGamePage + '/' + totalPages;
 
+    var rowsHtml = '';
     pageItems.forEach(row => {
         var numHtml = '';
         var dotHtml = '';
@@ -2503,8 +2541,9 @@ function renderGameHistory() {
             dotHtml = `<span class="color-dot dot-violet"></span>`;
         }
 
-        tbody.innerHTML += `<tr><td style="font-size:12px; color:#ffffff;">${row.period}</td><td>${numHtml}</td><td style="font-size:12px; color:#ffffff;">${row.bs}</td><td>${dotHtml}</td></tr>`;
+        rowsHtml += `<tr><td style="font-size:12px; color:#ffffff;">${row.period}</td><td>${numHtml}</td><td style="font-size:12px; color:#ffffff;">${row.bs}</td><td>${dotHtml}</td></tr>`;
     });
+    tbody.innerHTML = rowsHtml;
 }
 
 function renderChartHistory() {
@@ -2725,59 +2764,67 @@ function openAdminPanel() {
     var adminView = document.getElementById('admin-panel-view');
     adminView.classList.add('active-admin');
     switchAdminTimeMode(30);
+    runBapuHook('onAdminOpen', { mode: adminActiveTimeMode });
+
+    if (window._bapuAdminListenersAttached) return;
+    window._bapuAdminListenersAttached = true;
 
     // Live Gift Codes List
     db.ref('giftCodes').on('value', (snap) => {
         var gBox = document.getElementById('admin-gift-codes-list');
         if (!gBox) return;
-        gBox.innerHTML = '';
+        var html = '';
         if (snap.exists()) {
             snap.forEach((child) => {
                 var g = child.val();
                 var stText = g.active
                     ? `<span style="color:#00b894; font-weight:bold;">Active</span>`
                     : `<span style="color:#ff6b6b; font-weight:bold;">Claimed (${g.claimedByUser || 'Used'})</span>`;
-                gBox.innerHTML += `<div class="admin-user-row"><div><b style="color:#ffd700;">${g.code}</b> — ₹${g.amount}<br><span style="font-size:10px;">${stText}</span></div><button class="admin-reject-btn" onclick="adminDeleteGiftCode('${g.code}')">Delete</button></div>`;
+                html += `<div class="admin-user-row"><div><b style="color:#ffd700;">${g.code}</b> — ₹${g.amount}<br><span style="font-size:10px;">${stText}</span></div><button class="admin-reject-btn" onclick="adminDeleteGiftCode('${g.code}')">Delete</button></div>`;
             });
-        } else {
-            gBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No active gift codes.</div>';
         }
+        gBox.innerHTML = html || '<div style="font-size:11px; color:#a291d9;">No active gift codes.</div>';
     });
 
     db.ref('deposits').on('value', (snapshot) => {
         var utrBox = document.getElementById('admin-utr-list');
-        utrBox.innerHTML = '';
+        if (!utrBox) return;
+        var html = '';
+        var count = 0;
         if (snapshot.exists()) {
-            var count = 0;
             snapshot.forEach((childSnap) => {
                 var dKey = childSnap.key;
-                var dep = childSnap.val();
-                if (dep.status === 'pending') {
+                var dep = childSnap.val() || {};
+                var st = String(dep.status || 'pending').toLowerCase();
+                if (st === 'pending') {
                     count++;
-                    utrBox.innerHTML += `<div class="admin-user-row"><div><b>${dep.userName} (${dep.phone})</b><br>Amt: ₹${dep.amount} | UTR: ${dep.utr}</div><div><button class="admin-act-btn" onclick="approveDeposit('${dKey}', '${dep.phone}', ${dep.amount})">Approve</button><button class="admin-reject-btn" onclick="rejectDeposit('${dKey}')">Reject</button></div></div>`;
+                    var uName = dep.userName || dep.user || ("MEMBER" + String(dep.phone || '').slice(-4));
+                    var amtNum = Number(dep.amount || 0);
+                    html = `<div class="admin-user-row"><div><b>${uName} (${dep.phone || 'N/A'})</b><br>Amt: ₹${amtNum} | UTR: ${dep.utr || 'N/A'}</div><div><button class="admin-act-btn" onclick="approveDeposit('${dKey}', '${dep.phone}', ${amtNum})">Approve</button><button class="admin-reject-btn" onclick="rejectDeposit('${dKey}')">Reject</button></div></div>` + html;
                 }
             });
-            if(count === 0) utrBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Deposits.</div>';
-        } else { utrBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Deposits.</div>'; }
+        }
+        utrBox.innerHTML = count === 0 ? '<div style="font-size:11px; color:#a291d9;">No Pending Deposits.</div>' : html;
     });
 
     db.ref('withdrawals').on('value', (snapshot) => {
         var withBox = document.getElementById('admin-withdrawals-list');
         if(!withBox) return;
-        withBox.innerHTML = '';
+        var html = '';
+        var count = 0;
         if (snapshot.exists()) {
-            var count = 0;
             snapshot.forEach((childSnap) => {
                 var wKey = childSnap.key;
-                var wData = childSnap.val();
-                if (wData.status === 'pending') {
+                var wData = childSnap.val() || {};
+                var st = String(wData.status || 'pending').toLowerCase();
+                if (st === 'pending') {
                     count++;
                     var displayName = wData.userName || wData.user || ("MEMBER" + String(wData.phone || '').slice(-4));
-                    withBox.innerHTML += `
+                    html = `
                         <div class="admin-user-row" style="border-left:3px solid #ff4757; padding-left:6px;">
                             <div>
                                 <b>${displayName} (${wData.phone || 'N/A'})</b><br>
-                                Amt: <b style="color:#00b894;">₹${wData.amount}</b> | ${wData.method}<br>
+                                Amt: <b style="color:#00b894;">₹${wData.amount}</b> | ${wData.method || 'UPI'}<br>
                                 UPI: <span style="color:#ffd700; font-weight:bold;">${wData.upi}</span> 
                                 <span style="color:#82cbff; cursor:pointer; font-size:11px; margin-left:6px; font-weight:bold;" onclick="copyTextToClipboard('${wData.upi}', '📋 User UPI ID Copied: ${wData.upi}')">📋 Copy</span>
                             </div>
@@ -2786,25 +2833,26 @@ function openAdminPanel() {
                                 <button class="admin-reject-btn" onclick="rejectWithdrawal('${wKey}')">Reject</button>
                             </div>
                         </div>
-                    `;
+                    ` + html;
                 }
             });
-            if(count === 0) withBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Withdrawals.</div>';
-        } else { withBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Withdrawals.</div>'; }
+        }
+        withBox.innerHTML = count === 0 ? '<div style="font-size:11px; color:#a291d9;">No Pending Withdrawals.</div>' : html;
     });
 
     db.ref('supportQueries').on('value', (snapshot) => {
         var supBox = document.getElementById('admin-support-list');
         if (!supBox) return;
-        supBox.innerHTML = '';
+        var html = '';
+        var count = 0;
         if (snapshot.exists()) {
-            var count = 0;
             snapshot.forEach((childSnap) => {
                 var sKey = childSnap.key;
-                var sq = childSnap.val();
-                if (sq.status === 'Pending') {
+                var sq = childSnap.val() || {};
+                var st = String(sq.status || 'pending').toLowerCase();
+                if (st === 'pending') {
                     count++;
-                    supBox.innerHTML += `
+                    html = `
                         <div class="admin-user-row" style="border-left:3px solid #a855f7; padding-left:6px;">
                             <div>
                                 <b style="color:#d8b4fe;">${sq.category}</b><br>
@@ -2816,24 +2864,24 @@ function openAdminPanel() {
                                 <button class="admin-reject-btn" onclick="rejectSupportQuery('${sKey}')">Reject</button>
                             </div>
                         </div>
-                    `;
+                    ` + html;
                 }
             });
-            if (count === 0) supBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Support Queries.</div>';
-        } else {
-            supBox.innerHTML = '<div style="font-size:11px; color:#a291d9;">No Pending Support Queries.</div>';
         }
+        supBox.innerHTML = count === 0 ? '<div style="font-size:11px; color:#a291d9;">No Pending Support Queries.</div>' : html;
     });
 
     db.ref('users').on('value', (snapshot) => {
         var usersBox = document.getElementById('admin-users-list');
-        usersBox.innerHTML = '';
+        if (!usersBox) return;
+        var html = '';
         if (snapshot.exists()) {
             snapshot.forEach((childSnap) => {
-                var u = childSnap.val();
-                usersBox.innerHTML += `<div class="admin-user-row"><div><b>${u.memberId || u.phone}</b> (${u.phone})<br>Bal: ₹${(u.balance || 0).toFixed(2)}</div><button class="admin-act-btn" onclick="addCustomBalance('${u.phone}')">+ Bal</button></div>`;
+                var u = childSnap.val() || {};
+                html += `<div class="admin-user-row"><div><b>${u.memberId || u.phone}</b> (${u.phone})<br>Bal: ₹${(Number(u.balance) || 0).toFixed(2)}</div><button class="admin-act-btn" onclick="addCustomBalance('${u.phone}')">+ Bal</button></div>`;
             });
         }
+        usersBox.innerHTML = html || '<div style="font-size:11px; color:#a291d9;">No Users Found.</div>';
     });
 }
 
@@ -2852,7 +2900,6 @@ function approveDeposit(key, phone, amt) {
     db.ref('users/' + phone + '/totalDeposit').transaction((v) => { return (v || 0) + amt; });
     db.ref('deposits/' + key + '/status').set('approved');
 
-    // Credit 2% referral commission to inviter if applicable
     db.ref('users/' + phone + '/referredByPhone').once('value').then((snap) => {
         if (snap.exists()) {
             var refPhone = snap.val();
@@ -2987,6 +3034,7 @@ window.addEventListener('DOMContentLoaded', () => {
                 syncGlobalDataAndRules();
                 startGlobalTimer();
                 listenUserHistoryRealtime();
+                runBapuHook('afterInit', { phone: savedPhone });
             } else {
                 safeRemoveItem('bapu_logged_phone');
                 goToAuthPage('register');
@@ -2994,6 +3042,7 @@ window.addEventListener('DOMContentLoaded', () => {
         });
     } else {
         goToAuthPage('register');
+        runBapuHook('afterInit', { phone: null });
     }
 });
 
